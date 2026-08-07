@@ -1,0 +1,9 @@
+{
+  "name": "neuro-pulse",
+  "private": true,
+  "description": "Build step for the frontend static site (see tools/build.js). No dependencies.",
+  "scripts": {
+    "build": "node tools/build.js",
+    "watch": "node tools/build.js --watch"
+  }
+}
