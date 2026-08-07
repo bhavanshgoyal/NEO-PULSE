@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulse — Neuro-Pulse interactive explainer</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tokens.css">
+<style>
+/* void/deep/slate/line/mist/dim/mood all now come directly from
+   tokens.css (loaded above) — this used to redefine its own copies;
+   REDESIGN_PLAN.md Phase 8 pointed them at the shared tokens instead,
+   since this page was the original seed those tokens were copied from.
+   --synapse/--ember are presenter-only semantic names still used below
+   (the gate heading's emphasis color, and the buddy-line quote accent) —
+   aliased to the shared mood tiers rather than hardcoded a second time. */
+:root{
+  --synapse: var(--mood-calm);
+  --ember: var(--mood-elevated);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--void);
+  color:var(--mist);
+  font-family:"Space Grotesk",system-ui,sans-serif;
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+#neurons{position:fixed;inset:0;z-index:0}
+.vignette{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 45%,transparent 30%,rgba(4,9,14,.75) 100%)}
+
+.stage{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;
+  max-width:1180px;margin:0 auto;padding:18px 26px 16px}
+
+/* ---------- masthead ---------- */
+.masthead{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-shrink:0}
+.wordmark{font-size:14px;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:var(--mist)}
+.wordmark span{color:var(--mood);transition:color .7s}
+.chapter{font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--dim);display:flex;gap:10px;align-items:center}
+.chapter b{color:var(--mist);font-weight:500}
+
+/* ---------- main split ---------- */
+.split{flex:1;display:grid;grid-template-columns:minmax(280px,400px) 1fr;gap:42px;
+  align-items:center;min-height:0;padding:8px 0}
+
+/* ---------- face ---------- */
+.facewrap{position:relative;display:flex;align-items:center;justify-content:center}
+.facewrap svg{width:100%;max-width:380px;height:auto;overflow:visible}
+.moodtag{position:absolute;bottom:-2px;left:50%;transform:translateX(-50%);
+  font-family:"JetBrains Mono",monospace;font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--dim);white-space:nowrap}
+.moodtag i{font-style:normal;color:var(--mood);transition:color .7s}
+
+/* ---------- speech ---------- */
+.panel{min-height:0;display:flex;flex-direction:column;justify-content:center}
+.speaker{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--dim);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.speaker::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--mood);
+  box-shadow:0 0 10px var(--mood);transition:background .7s}
+.caption{font-family:"Newsreader",Georgia,serif;font-weight:300;
+  font-size:clamp(21px,2.5vw,32px);line-height:1.42;letter-spacing:.002em;max-width:30ch}
+.caption w{opacity:.28;transition:opacity .18s ease}
+.caption w.said{opacity:1}
+.caption.buddyline{font-family:"JetBrains Mono",monospace;font-weight:400;
+  font-size:clamp(15px,1.5vw,19px);color:var(--ember);letter-spacing:-.01em;line-height:1.6;padding-left:20px;
+  border-left:2px solid rgba(255,154,99,.35)}
+
+/* ---------- checkpoint ---------- */
+.cp{max-width:36rem;animation:rise .5s cubic-bezier(.2,.8,.3,1)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.cp-eyebrow{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--mood);margin-bottom:12px;transition:color .7s}
+.cp-q{font-family:"Newsreader",Georgia,serif;font-weight:400;font-size:clamp(19px,2vw,26px);
+  line-height:1.35;margin-bottom:22px}
+.opts{display:flex;flex-direction:column;gap:9px}
+.opt{display:flex;gap:13px;align-items:flex-start;text-align:left;width:100%;
+  background:rgba(22,35,47,.62);border:1px solid var(--line);border-radius:11px;
+  padding:13px 15px;color:var(--mist);font-family:"Space Grotesk",sans-serif;font-size:14.5px;
+  line-height:1.4;cursor:pointer;transition:border-color .18s,background .18s,transform .18s}
+.opt:hover:not(:disabled){border-color:var(--mood);background:rgba(22,35,47,.95);transform:translateX(3px)}
+.opt:focus-visible{outline:2px solid var(--mood);outline-offset:2px}
+.opt:disabled{cursor:default;opacity:.42}
+.opt.chosen{opacity:1;border-color:var(--mood);background:rgba(22,35,47,1)}
+.opt.marked{opacity:.72;border-color:rgba(123,241,196,.4)}
+.key{font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--dim);
+  border:1px solid var(--line);border-radius:5px;padding:2px 6px;flex-shrink:0;margin-top:1px}
+.opt.chosen .key{color:var(--void);background:var(--mood);border-color:var(--mood)}
+.reveal{margin-top:20px;font-family:"Newsreader",Georgia,serif;font-weight:300;
+  font-size:clamp(17px,1.8vw,22px);line-height:1.5;padding-left:18px;
+  border-left:2px solid var(--mood);animation:rise .45s cubic-bezier(.2,.8,.3,1);transition:border-color .7s}
+.cp-actions{display:flex;gap:10px;margin-top:20px;align-items:center;flex-wrap:wrap}
+
+/* ---------- buttons ---------- */
+.btn{font-family:"Space Grotesk",sans-serif;font-size:13px;font-weight:500;letter-spacing:.01em;
+  background:transparent;border:1px solid var(--line);color:var(--mist);border-radius:9px;
+  padding:9px 16px;cursor:pointer;transition:border-color .18s,color .18s,background .18s}
+.btn:hover{border-color:var(--mood);color:#fff}
+.btn:focus-visible{outline:2px solid var(--mood);outline-offset:2px}
+.btn.solid{background:var(--mood);border-color:var(--mood);color:var(--void);font-weight:600}
+.btn.solid:hover{filter:brightness(1.12);color:var(--void)}
+.btn.ghost{border-color:transparent;color:var(--dim);padding:9px 4px}
+.btn.ghost:hover{color:var(--mist)}
+
+/* ---------- transport ---------- */
+.transport{flex-shrink:0;padding-top:12px;border-top:1px solid rgba(34,57,74,.6)}
+.track{display:flex;gap:3px;height:3px;margin-bottom:13px}
+.seg{flex:1;background:rgba(34,57,74,.85);border-radius:2px;overflow:hidden;position:relative;
+  cursor:pointer;transition:transform .18s}
+.seg:hover{transform:scaleY(2.2)}
+.seg i{display:block;height:100%;width:0;background:var(--mood);transition:width .35s linear,background .7s}
+.controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.icon{width:36px;height:36px;display:grid;place-items:center;border-radius:9px;
+  border:1px solid var(--line);background:transparent;color:var(--mist);cursor:pointer;
+  transition:border-color .18s,color .18s}
+.icon:hover{border-color:var(--mood);color:#fff}
+.icon:focus-visible{outline:2px solid var(--mood);outline-offset:2px}
+.icon svg{width:15px;height:15px;fill:currentColor}
+.icon.play{width:44px;height:44px;background:var(--mood);border-color:var(--mood);color:var(--void)}
+.icon.play:hover{filter:brightness(1.12);color:var(--void)}
+.icon.play svg{width:17px;height:17px}
+.spacer{flex:1}
+.timecode{font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--dim);letter-spacing:.08em}
+select.voice{font-family:"JetBrains Mono",monospace;font-size:10.5px;background:var(--slate);
+  color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:8px 9px;max-width:170px;cursor:pointer}
+select.voice:focus-visible{outline:2px solid var(--mood);outline-offset:2px}
+
+/* ---------- gate + end ---------- */
+.gate{position:fixed;inset:0;z-index:20;display:grid;place-items:center;text-align:center;
+  background:radial-gradient(ellipse at 50% 50%,rgba(13,27,38,.86),rgba(6,11,17,.97));
+  backdrop-filter:blur(3px);padding:28px}
+.gate-inner{max-width:30rem}
+.gate h1{font-family:"Newsreader",Georgia,serif;font-weight:300;font-size:clamp(32px,5.4vw,52px);
+  line-height:1.1;margin:16px 0 14px;letter-spacing:-.01em}
+.gate h1 em{font-style:italic;color:var(--synapse)}
+.gate p{font-size:14.5px;line-height:1.65;color:var(--dim);max-width:27rem;margin:0 auto 26px}
+.gate .eyebrow{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.26em;
+  text-transform:uppercase;color:var(--dim)}
+.gate .meta{margin-top:18px;font-family:"JetBrains Mono",monospace;font-size:10px;
+  letter-spacing:.14em;color:#4d6376;text-transform:uppercase}
+.hidden{display:none!important}
+
+@media (max-width:880px){
+  .stage{padding:14px 18px 12px}
+  .split{grid-template-columns:1fr;gap:6px;align-items:start;overflow-y:auto;padding-top:4px}
+  .facewrap svg{max-width:190px}
+  .moodtag{display:none}
+  .caption{max-width:none}
+  .chapter .of{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;transition-duration:.06s!important}
+}
+</style>
+</head>
+<body>
+
+<canvas id="neurons"></canvas>
+<div class="vignette"></div>
+
+<div class="stage">
+  <div class="masthead">
+    <div class="wordmark">Neuro<span>·</span>Pulse</div>
+    <div class="chapter"><span class="of">Chapter</span> <b id="chapName">Cold open</b></div>
+  </div>
+
+  <div class="split">
+    <div class="facewrap">
+      <svg id="face" viewBox="0 0 320 340" aria-hidden="true">
+        <defs>
+          <radialGradient id="skin" cx="50%" cy="34%" r="72%">
+            <stop offset="0%" stop-color="#1b2f3f"/>
+            <stop offset="100%" stop-color="#0a151e"/>
+          </radialGradient>
+          <filter id="soft" x="-70%" y="-70%" width="240%" height="240%">
+            <feGaussianBlur stdDeviation="13"/>
+          </filter>
+          <filter id="tight" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="3.4"/>
+          </filter>
+        </defs>
+        <g id="rings"></g>
+        <ellipse id="aura" cx="160" cy="165" rx="120" ry="112" filter="url(#soft)" opacity=".3"/>
+        <g id="head">
+          <rect x="34" y="42" width="252" height="248" rx="86" fill="url(#skin)"
+                stroke="#294055" stroke-width="1.4"/>
+          <rect id="rim" x="34" y="42" width="252" height="248" rx="86" fill="none"
+                stroke-width="1.6" opacity=".55"/>
+          <g id="glowfx" filter="url(#tight)" opacity=".85">
+            <path id="eyeLg" ></path><path id="eyeRg"></path><path id="mouthg" fill="none" stroke-width="7" stroke-linecap="round"></path>
+          </g>
+          <path id="browL" fill="none" stroke-width="5.5" stroke-linecap="round" opacity=".72"></path>
+          <path id="browR" fill="none" stroke-width="5.5" stroke-linecap="round" opacity=".72"></path>
+          <path id="eyeL"></path>
+          <path id="eyeR"></path>
+          <path id="mouth" fill="none" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"></path>
+        </g>
+      </svg>
+      <div class="moodtag">state · <i id="moodName">dormant</i></div>
+    </div>
+
+    <div class="panel">
+      <div id="sayBlock">
+        <div class="speaker" id="speaker">Pulse</div>
+        <div class="caption" id="caption"></div>
+      </div>
+
+      <div id="cpBlock" class="cp hidden">
+        <div class="cp-eyebrow" id="cpEyebrow">Checkpoint 1 of 6</div>
+        <div class="cp-q" id="cpQ"></div>
+        <div class="opts" id="cpOpts"></div>
+        <div class="reveal hidden" id="cpReveal"></div>
+        <div class="cp-actions" id="cpActions"></div>
+      </div>
+
+      <div id="endBlock" class="cp hidden">
+        <div class="cp-eyebrow">End of session</div>
+        <div class="cp-q">That's everything. Your sliders are waiting.</div>
+        <div class="cp-actions">
+          <button class="btn solid" id="toDash">Open the dashboard</button>
+          <button class="btn" id="replay">Watch again</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="transport">
+    <div class="track" id="track"></div>
+    <div class="controls">
+      <button class="icon play" id="playBtn" title="Play / pause (space)" aria-label="Play or pause">
+        <svg viewBox="0 0 24 24" id="playIcon"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+      <button class="icon" id="prevBtn" title="Previous line (←)" aria-label="Previous line">
+        <svg viewBox="0 0 24 24"><path d="M6 6h2.5v12H6zm12 0v12l-9-6z"/></svg>
+      </button>
+      <button class="icon" id="nextBtn" title="Next line (→)" aria-label="Next line">
+        <svg viewBox="0 0 24 24"><path d="M15.5 6H18v12h-2.5zM6 6l9 6-9 6z"/></svg>
+      </button>
+      <button class="icon" id="soundBtn" title="Voice on / off" aria-label="Toggle voice">
+        <svg viewBox="0 0 24 24" id="soundIcon"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4 4 0 00-2-3.46v6.92A4 4 0 0016.5 12z"/></svg>
+      </button>
+      <button class="icon" id="restartBtn" title="Start over" aria-label="Start over">
+        <svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 11-5 5H5a7 7 0 107-7z"/></svg>
+      </button>
+      <div class="spacer"></div>
+      <span class="timecode" id="timecode">00 / 79</span>
+      <select class="voice" id="voiceSel" aria-label="Choose voice"><option>loading voices…</option></select>
+    </div>
+  </div>
+</div>
+
+<div class="gate" id="gate">
+  <div class="gate-inner">
+    <div class="eyebrow">Neuro-Pulse · guided session</div>
+    <h1>Meet <em>Pulse</em></h1>
+    <p>An eight-minute conversation about stress — what it is, what it does to you, and the five things people keep confusing it with. Pulse asks first. You answer. Then it explains.</p>
+    <button class="btn solid" id="wake" style="padding:13px 26px;font-size:14.5px">Wake Pulse</button>
+    <div class="meta">6 checkpoints · voice + captions · skip anytime</div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   SCRIPT DATA — every beat is either a spoken line or a checkpoint
+   ============================================================ */
+const B = [
+{s:"Cold open",m:"welcoming",t:"Hi. Come here for a second."},
+{s:"Cold open",m:"curious",t:"Everything you're looking at is a brain. Four hundred tiny lights, all talking to each other."},
+{s:"Cold open",m:"warm",t:"Yours is doing this right now. While you sit there. While you breathe."},
+{s:"Cold open",m:"curious",t:"Today we're going to talk about the one thing that changes those lights faster than anything else."},
+{s:"Cold open",m:"playful",w:"buddy",t:"…it's stress. It's stress, isn't it."},
+{s:"Cold open",m:"serious",t:"It's stress."},
+
+{s:"The promise",m:"welcoming",t:"Before we start, one small thing. I'm going to ask you first, every time."},
+{s:"The promise",m:"warm",t:"You'll get a question. You answer. Then I explain."},
+{s:"The promise",m:"curious",t:"Not because there's a test at the end — there isn't — but because a thing you guessed at sticks about ten times better than a thing you were just told."},
+{s:"The promise",m:"playful",t:"Ready? Let's start with the big one."},
+
+{s:"What is stress",cp:1,q:"When you feel stressed, what do you think is actually happening inside your body?",
+ o:[
+ {a:"Something is going wrong",r:"Really fair guess — it certainly feels that way. But it's almost the opposite. Watch.",m:"curious"},
+ {a:"My body is trying to protect me",r:"Ooh. You've basically got it already. Let me show you why.",m:"playful"},
+ {a:"I'm just being dramatic",r:"A lot of people pick this one, and I want to gently take it away from you. Here's what's really going on.",m:"warm"},
+ {a:"Honestly, no idea",r:"Perfect answer. That's the most honest one on the list. Let's find out together.",m:"warm"}]},
+
+{s:"What is stress",m:"curious",t:"Okay. Imagine you're walking, and something moves near your foot."},
+{s:"What is stress",m:"concerned",t:"Before you even think the word spider — your heart is already going. Your breathing changed. Your eyes got wide. Your stomach did a little flip."},
+{s:"What is stress",m:"curious",t:"Nobody decided that. Your body just… did it."},
+{s:"What is stress",m:"serious",t:"That's stress. Stress is your body pressing a big red button that means: something needs me right now — wake everything up."},
+{s:"What is stress",m:"warm",t:"It's not a feeling that happens to you. It's your body getting you ready."},
+{s:"What is stress",m:"welcoming",t:"Here's the part almost nobody tells you. Stress is not the enemy."},
+{s:"What is stress",m:"warm",t:"Stress is why you finish the assignment. Stress is why you look both ways. Stress is why you can perform on stage with two hundred people watching."},
+{s:"What is stress",m:"curious",t:"Think of a guitar string. Too loose, and it makes no music at all. Tightened just right, it sings."},
+{s:"What is stress",m:"serious",t:"The problem was never the tightening. The problem is when nobody ever lets the string go loose again."},
+{s:"What is stress",m:"playful",w:"buddy",t:"So stress is fine?"},
+{s:"What is stress",m:"warm",t:"Stress is fine. Stress that never switches off is the thing we're here to talk about."},
+
+{s:"Why students",cp:2,q:"Why do you think stress hits students harder than most other groups of people?",
+ o:[
+ {a:"Exams and marks",r:"That's the one everybody names first — and it's real. But it isn't the main reason. Keep it in your pocket.",m:"curious"},
+ {a:"Everything is happening at the same time",r:"Yes. You've found it. That's exactly the reason.",m:"playful"},
+ {a:"Students are more sensitive",r:"I'd push back on that one, kindly — and I'll show you what's actually going on instead.",m:"serious"},
+ {a:"Not enough sleep",r:"So close to the centre of it. Sleep is the first casualty, not the cause. Watch this.",m:"curious"}]},
+
+{s:"Why students",m:"curious",t:"Here's what's actually happening."},
+{s:"Why students",m:"serious",t:"Being a student is the one stretch of life where everything happens at once."},
+{s:"Why students",m:"warm",t:"You're figuring out who you are — while being marked on it. You're managing friendships, family expectations, money, sleep, a body that's still changing."},
+{s:"Why students",m:"curious",t:"And a question nobody can actually answer for you: what am I going to become?"},
+{s:"Why students",m:"serious",t:"You're doing all of that with a brain that is still being built. The part of you that handles planning, pressure and impulse finishes construction in your mid-twenties."},
+{s:"Why students",m:"curious",t:"You're being asked to drive the car while it's still in the workshop."},
+{s:"Why students",m:"concerned",t:"Now here's the cruel trick. The very first thing stress takes away is sleep. And sleep is exactly what your brain uses to file today's learning into memory."},
+{s:"Why students",m:"serious",t:"So stress makes you sleep less. Less sleep means you remember less. Remembering less means worse marks. Worse marks mean more stress."},
+{s:"Why students",m:"serious",t:"That's a circle. And circles don't stop on their own — someone has to step in and break them."},
+{s:"Why students",m:"warm",t:"That's the whole reason Neuro-Pulse exists. Not to judge you. To show you the circle while it's still small."},
+
+{s:"What it does",cp:3,multi:true,q:"Which of these do you think stress can affect? Pick as many as you like.",
+ o:[{a:"Your stomach"},{a:"Your memory"},{a:"Your friendships"},{a:"Your immune system"},{a:"Your skin"},{a:"Your sense of humour"}],
+ shared:{r:"Whatever you picked — you were right. Every single one is on the list. That's the strange, uncomfortable answer: there isn't really a part of you it leaves alone.",m:"serious"}},
+
+{s:"What it does",m:"serious",t:"Stress doesn't stay politely in your head. It spreads out. Let me introduce you properly."},
+{s:"What it does",m:"concerned",t:"In your body — headaches. A stomach that won't settle. Shoulders and a jaw that are clenched even when you're doing nothing."},
+{s:"What it does",m:"concerned",t:"Getting sick more often than you used to, because the energy that fights infections got redirected to fighting your deadline."},
+{s:"What it does",m:"curious",t:"In your thinking — you read the same line four times and none of it goes in. You forget the thing you were just told. Small decisions suddenly feel enormous."},
+{s:"What it does",m:"serious",t:"In your feelings — everything is closer to the surface. You snap at people who did nothing. Or the opposite: you go flat, and nothing feels like much at all."},
+{s:"What it does",m:"curious",t:"In your life — this is the sneaky one. You start avoiding the exact thing that's stressing you. The assignment sits unopened. You cancel on friends."},
+{s:"What it does",m:"serious",t:"So let me say this plainly. Procrastination is very often not laziness. It's stress wearing a costume."},
+{s:"What it does",m:"warm",t:"Your brain is avoiding a thing it has quietly decided is a threat."},
+{s:"What it does",m:"concerned",w:"buddy",t:"…oh."},
+
+{s:"Spot it in yourself",cp:4,q:"Think about the last two weeks. Which of these showed up most?",
+ o:[
+ {a:"My body felt off — sleep, head, stomach",r:"Your body usually notices before you do. It's often the first honest reporter you have.",m:"warm"},
+ {a:"My brain felt foggy or forgetful",r:"That fog is real and it's physical. It isn't you getting worse at your subject.",m:"warm"},
+ {a:"I was short-tempered or teary",r:"That's not a personality flaw showing up. That's a battery reading.",m:"warm"},
+ {a:"I avoided things I normally do",r:"The hardest one to spot from the inside — and often the loudest signal of all.",m:"serious"}]},
+
+{s:"Spot it in yourself",m:"curious",t:"So how do you actually catch it in yourself? From the inside, stress is almost invisible. It doesn't announce itself. It just slowly becomes normal."},
+{s:"Spot it in yourself",m:"welcoming",t:"Two tools. That's all you need."},
+{s:"Spot it in yourself",m:"curious",t:"Tool one: check four windows. Your body. Your thoughts. Your feelings. Your habits."},
+{s:"Spot it in yourself",m:"serious",t:"Don't ask am I stressed — that's too big a question, and you'll say no out of habit. Ask instead: has anything in these four changed recently? Change is the signal."},
+{s:"Spot it in yourself",m:"curious",t:"Tool two: the does-it-lift test. This is the important one, so listen closely."},
+{s:"Spot it in yourself",m:"warm",t:"Think of the thing pressing on you. The exam. The presentation. The conversation you're dreading. Now imagine it's finished. It's behind you."},
+{s:"Spot it in yourself",m:"curious",t:"Does the feeling go?"},
+{s:"Spot it in yourself",m:"warm",t:"If yes — that's stress doing its job. Uncomfortable, but working correctly."},
+{s:"Spot it in yourself",m:"serious",t:"If the exam ends and the feeling just… stays, and finds something new to attach itself to — that's not stress anymore. That's the next thing we need to talk about."},
+
+{s:"The lookalikes",cp:5,correct:1,
+ q:"Someone finished their last exam three weeks ago. They still can't relax, still can't sleep, and now they're worrying about next semester. What would you call that?",
+ o:[
+ {a:"Still stress",r:"Totally reasonable — and it's what most people call it. But the pressure is gone and the feeling stayed, which means it has changed into something else.",m:"curious"},
+ {a:"Anxiety",r:"Yes. That's the difference, and you spotted it precisely.",m:"playful"},
+ {a:"Being lazy",r:"I'd really like to talk you out of this one. Let me show you why it isn't that.",m:"serious"},
+ {a:"Just tired",r:"Tiredness is often part of it. But tiredness gets better with rest, and this isn't getting better. Watch.",m:"curious"}]},
+
+{s:"The lookalikes",m:"serious",t:"Here's the thing almost nobody separates properly. We use the word stress for about five different experiences."},
+{s:"The lookalikes",m:"curious",t:"And because we call them the same thing, we try the same fix on all of them — and then wonder why it doesn't work."},
+{s:"The lookalikes",m:"welcoming",t:"So let's meet the lookalikes. Each one has a single tell."},
+{s:"The lookalikes",m:"warm",t:"Stress. The tell: there's a because. You can point at the thing. I'm stressed because of Friday. It has a shape, and it has an end."},
+{s:"The lookalikes",m:"warm",t:"When the thing goes, the feeling goes with it. What helps: dealing with the thing, or shrinking it into smaller pieces."},
+{s:"The lookalikes",m:"curious",t:"Anxiety. The tell: the because is missing, or it keeps moving. Friday passes and the feeling doesn't. It just picks up something new to be about."},
+{s:"The lookalikes",m:"serious",t:"Anxiety lives in the future. Stress says this is too much. Anxiety says what if."},
+{s:"The lookalikes",m:"warm",t:"What helps: not solving the worry — worries multiply when you feed them. Coming back into the present. And if it's been weeks, talking to someone trained for it."},
+{s:"The lookalikes",m:"concerned",t:"Burnout. The tell: you're not lit up anymore. You're out. It's what's left after stress ran far too long with no breaks."},
+{s:"The lookalikes",m:"serious",t:"Exhausted in a way sleep doesn't fix. Oddly detached from things you used to care about. And you've stopped believing your effort makes any difference."},
+{s:"The lookalikes",m:"serious",t:"Stress is too much fire. Burnout is the fire went out. You cannot out-discipline burnout."},
+{s:"The lookalikes",m:"concerned",t:"Low mood, or depression. The tell: the colour drained out of everything. Stress makes things feel urgent. Low mood makes things feel pointless."},
+{s:"The lookalikes",m:"warm",t:"With stress, you still want the good things and can't reach them. With low mood, the wanting itself goes quiet."},
+{s:"The lookalikes",m:"warm",t:"If that's been most days for two weeks or more, that's worth telling a doctor or counsellor. Not because something is wrong with you — because it's treatable, and it responds well to help."},
+{s:"The lookalikes",m:"curious",t:"Overwhelm. The tell: it's a traffic jam, not a threat. Too many things, all at once, all shouting. The feeling isn't fear — it's paralysis."},
+{s:"The lookalikes",m:"playful",t:"What helps: a list. Genuinely. Overwhelm is the one that's often solved by a piece of paper."},
+{s:"The lookalikes",m:"playful",t:"And the friendly imposter: excitement. Racing heart before a match. Butterflies before you go on stage. Physically, almost identical to stress."},
+{s:"The lookalikes",m:"warm",t:"The difference is how you're reading it. Threat, or challenge. Sometimes I'm so nervous and I'm so ready are the same body, told two different stories."},
+{s:"The lookalikes",m:"serious",t:"Five lookalikes. One word for all of them. You don't need to diagnose yourself — that's not your job, and it isn't mine either."},
+{s:"The lookalikes",m:"warm",t:"But naming the right thing changes what you reach for. A list won't fix burnout. Rest won't fix a deadline. And pushing harder has never once fixed anxiety."},
+
+{s:"Your turn",cp:6,q:"Last one. If a friend told you they'd been feeling like this for weeks — what would you tell them to do?",
+ o:[
+ {a:"Push through it",r:"You'd probably never actually say this to a friend. Notice that — and notice how often we say it to ourselves.",m:"serious"},
+ {a:"Talk to someone",r:"That's what you'd say to them. Hold on to that.",m:"warm"},
+ {a:"Take a proper break",r:"Kind, and correct. And notice you offered it to them without hesitating.",m:"warm"},
+ {a:"Get some real help",r:"Exactly right, and there's no shame anywhere in it.",m:"warm"}]},
+
+{s:"Your turn",m:"warm",t:"Whatever you picked — you almost certainly picked something kind."},
+{s:"Your turn",m:"warm",t:"So here's my only ask for today. Say that same thing to yourself. In the same voice. You're allowed."},
+{s:"Your turn",m:"welcoming",t:"Alright. Now you know what stress is, what it does, and what it isn't. So let's look at yours."},
+{s:"Your turn",m:"curious",t:"On the next screen you'll find fifteen sliders. Move them honestly — nobody's watching, and there's no score to protect."},
+{s:"Your turn",m:"warm",t:"Five little organs will react to what you tell them, and a model trained on thousands of student profiles will show you roughly where you're sitting today."},
+{s:"Your turn",m:"serious",t:"One last thing, and I mean this sincerely. This is a mirror, not a doctor."},
+{s:"Your turn",m:"serious",t:"It can show you a pattern. It cannot diagnose you, and it will never replace a real human being who knows your name."},
+{s:"Your turn",m:"warm",t:"If something here worries you — or if you've been carrying this a long time — please talk to a counsellor, a doctor, or someone you trust. That isn't the dramatic option. It's the sensible one."},
+{s:"Your turn",m:"welcoming",t:"Okay. Go move a slider. Let's see what your body's been trying to tell you."},
+{s:"Your turn",m:"playful",w:"buddy",t:"I'll be right there. I always am."}
+];
+
+/* ============================================================
+   MOOD SYSTEM — each mood is a full set of face parameters
+   eu/el = upper & lower lid bulge · bw = brow angle · br = brow lift
+   sm = mouth curve · tl = head tilt · gl = aura strength
+   ============================================================ */
+const MOODS = {
+  dormant:   {c:"#3d5468", eu:1,  el:1,  bw:0,   br:0,  sm:0,   tl:0,   gl:.12},
+  welcoming: {c:"#ff9a63", eu:22, el:16, bw:-4,  br:5,  sm:9,   tl:-3,  gl:.34},
+  warm:      {c:"#7bf1c4", eu:24, el:5,  bw:-6,  br:3,  sm:11,  tl:-2,  gl:.32},
+  curious:   {c:"#5fa8ff", eu:25, el:20, bw:-11, br:8,  sm:4,   tl:6,   gl:.30},
+  playful:   {c:"#ffd166", eu:26, el:3,  bw:-9,  br:6,  sm:14,  tl:-7,  gl:.36},
+  serious:   {c:"#9fb6c9", eu:11, el:9,  bw:6,   br:-4, sm:-1,  tl:0,   gl:.22},
+  concerned: {c:"#ff5c7a", eu:28, el:22, bw:14,  br:2,  sm:-6,  tl:2,   gl:.38},
+  thinking:  {c:"#5fa8ff", eu:14, el:11, bw:-3,  br:4,  sm:2,   tl:9,   gl:.26}
+};
+const LABEL = {dormant:"dormant",welcoming:"welcoming",warm:"warm",curious:"curious",
+  playful:"playful",serious:"serious",concerned:"concerned",thinking:"listening"};
+
+/* ---------- state ---------- */
+let i = 0, playing = false, sound = true, started = false;
+let cur = {...MOODS.dormant}, tgt = {...MOODS.dormant}, curMood = "dormant";
+let speaking = false, blink = 0, nextBlink = 2000, t0 = performance.now();
+let capProg = 0, capTimer = null, advTimer = null, voices = [], voice = null;
+let px = .5, py = .5, mx = .5, my = .5;
+
+const $ = id => document.getElementById(id);
+const hex2rgb = h => [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const rgb2hex = r => "#"+r.map(v=>Math.round(v).toString(16).padStart(2,"0")).join("");
+const lerp = (a,b,n) => a+(b-a)*n;
+
+/* ============================================================
+   FACE RENDER LOOP
+   ============================================================ */
+const face = {
+  eyeL:$("eyeL"), eyeR:$("eyeR"), eyeLg:$("eyeLg"), eyeRg:$("eyeRg"),
+  browL:$("browL"), browR:$("browR"), mouth:$("mouth"), mouthg:$("mouthg"),
+  aura:$("aura"), rim:$("rim"), head:$("head"), rings:$("rings")
+};
+
+function eyePath(cx,cy,w,up,lo){
+  const a=cx-w/2, b=cx+w/2;
+  return `M ${a} ${cy} Q ${cx} ${cy-up} ${b} ${cy} Q ${cx} ${cy+lo} ${a} ${cy} Z`;
+}
+function browPath(cx,cy,w,ang,inner){
+  const half=w/2, dy=(ang*Math.PI/180)*half;
+  const x1=cx-half*inner, y1=cy+dy*inner, x2=cx+half*inner, y2=cy-dy*inner;
+  return `M ${x1} ${y1} Q ${cx} ${(y1+y2)/2-4} ${x2} ${y2}`;
+}
+function mouthPath(cx,cy,w,curve,amp,time){
+  const n=44, a=cx-w/2; let d="";
+  for(let k=0;k<=n;k++){
+    const u=k/n, x=a+w*u;
+    const env=Math.sin(Math.PI*u);
+    let y=cy+curve*env;
+    if(amp>.05){
+      y += env*amp*(Math.sin(u*17+time*11)*.6 + Math.sin(u*29-time*7)*.4);
+    }
+    d += (k?" L ":"M ")+x.toFixed(1)+" "+y.toFixed(1);
+  }
+  return d;
+}
+
+const ringPool=[];
+for(let k=0;k<3;k++){
+  const c=document.createElementNS("http://www.w3.org/2000/svg","rect");
+  c.setAttribute("x",34);c.setAttribute("y",42);c.setAttribute("width",252);c.setAttribute("height",248);
+  c.setAttribute("rx",86);c.setAttribute("fill","none");c.setAttribute("stroke-width","1.2");
+  face.rings.appendChild(c); ringPool.push({el:c,ph:k/3});
+}
+
+function draw(now){
+  const dt = Math.min(.09,(now-t0)/1000); t0=now;
+  const time = now/1000;
+  const ease = 1-Math.pow(.0016,dt);
+  for(const k in tgt){
+    if(k==="c") continue;
+    cur[k]=lerp(cur[k],tgt[k],ease);
+  }
+  const cc = cur._rgb || (cur._rgb=hex2rgb(MOODS.dormant.c));
+  const tc = hex2rgb(tgt.c);
+  for(let k=0;k<3;k++) cc[k]=lerp(cc[k],tc[k],1-Math.pow(.02,dt));
+  const col = rgb2hex(cc);
+  document.documentElement.style.setProperty("--mood",col);
+
+  /* blink */
+  nextBlink -= dt*1000;
+  if(nextBlink<=0){ blink=1; nextBlink = 2600+Math.random()*3600; }
+  if(blink>0) blink=Math.max(0,blink-dt*7.5);
+  const bl = blink>0 ? Math.sin(blink*Math.PI) : 0;
+
+  /* breathing + look direction */
+  const breathe = Math.sin(time*.9)*1.6;
+  px = lerp(px,mx,.06); py = lerp(py,my,.06);
+  const lookX = (px-.5)*13, lookY = (py-.5)*9;
+
+  const tilt = cur.tl + Math.sin(time*.55)*.7;
+  face.head.setAttribute("transform",
+    `rotate(${tilt.toFixed(2)} 160 175) translate(${(lookX*.35).toFixed(1)} ${(breathe+lookY*.3).toFixed(1)})`);
+  face.rings.setAttribute("transform",`rotate(${(tilt*.5).toFixed(2)} 160 175)`);
+
+  const openF = 1-bl;
+  const eu = Math.max(1.2,cur.eu*openF), el = Math.max(1.2,cur.el*openF);
+  const eyeY = 158+lookY, w = 46;
+  const pL = eyePath(114+lookX,eyeY,w,eu,el), pR = eyePath(206+lookX,eyeY,w,eu,el);
+  face.eyeL.setAttribute("d",pL); face.eyeR.setAttribute("d",pR);
+  face.eyeLg.setAttribute("d",pL); face.eyeRg.setAttribute("d",pR);
+  face.eyeL.setAttribute("fill",col); face.eyeR.setAttribute("fill",col);
+  face.eyeLg.setAttribute("fill",col); face.eyeRg.setAttribute("fill",col);
+
+  const bY = eyeY-40-cur.br;
+  face.browL.setAttribute("d",browPath(114+lookX*.7,bY,52,-cur.bw,1));
+  face.browR.setAttribute("d",browPath(206+lookX*.7,bY,52, cur.bw,1));
+  face.browL.setAttribute("stroke",col); face.browR.setAttribute("stroke",col);
+
+  const amp = speaking ? 9+Math.sin(time*13)*4.5 : 0;
+  const mp = mouthPath(160+lookX*.6,236+lookY*.4,140,cur.sm,amp,time);
+  face.mouth.setAttribute("d",mp); face.mouth.setAttribute("stroke",col);
+  face.mouthg.setAttribute("d",mp); face.mouthg.setAttribute("stroke",col);
+
+  face.aura.setAttribute("fill",col);
+  face.aura.setAttribute("opacity",(cur.gl*(.82+Math.sin(time*1.5)*.18)).toFixed(3));
+  face.rim.setAttribute("stroke",col);
+
+  const speed = curMood==="serious"?.28:curMood==="concerned"?.7:.42;
+  ringPool.forEach(r=>{
+    const p=((time*speed)+r.ph)%1;
+    r.el.setAttribute("transform",`translate(160 166) scale(${(1+p*.42).toFixed(3)}) translate(-160 -166)`);
+    r.el.setAttribute("stroke",col);
+    r.el.setAttribute("opacity",((1-p)*.2).toFixed(3));
+  });
+
+  drawNeurons(time,col,cc);
+  requestAnimationFrame(draw);
+}
+
+function setMood(m){
+  curMood = m in MOODS ? m : "warm";
+  tgt = {...MOODS[curMood]};
+  $("moodName").textContent = LABEL[curMood];
+}
+
+/* ============================================================
+   NEURON FIELD
+   ============================================================ */
+const cvs=$("neurons"), ctx=cvs.getContext("2d");
+let nodes=[], W=0, H=0, DPR=Math.min(2,devicePixelRatio||1);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function sizeCanvas(){
+  W=innerWidth; H=innerHeight;
+  cvs.width=W*DPR; cvs.height=H*DPR; cvs.style.width=W+"px"; cvs.style.height=H+"px";
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  const n = W<700?46:96;
+  nodes = Array.from({length:n},()=>({
+    x:Math.random()*W, y:Math.random()*H,
+    vx:(Math.random()-.5)*.16, vy:(Math.random()-.5)*.16,
+    r:.7+Math.random()*1.5, ph:Math.random()*7
+  }));
+}
+addEventListener("resize",sizeCanvas); sizeCanvas();
+
+function drawNeurons(time,col,cc){
+  ctx.clearRect(0,0,W,H);
+  const mxp=mx*W, myp=my*H;
+  for(const p of nodes){
+    if(!reduce){ p.x+=p.vx; p.y+=p.vy; }
+    if(p.x<0||p.x>W)p.vx*=-1; if(p.y<0||p.y>H)p.vy*=-1;
+  }
+  ctx.lineWidth=.6;
+  for(let a=0;a<nodes.length;a++){
+    for(let b=a+1;b<nodes.length;b++){
+      const p=nodes[a],q=nodes[b], dx=p.x-q.x, dy=p.y-q.y, d2=dx*dx+dy*dy;
+      if(d2<20000){
+        const d=Math.sqrt(d2);
+        const near=Math.max(0,1-(Math.hypot((p.x+q.x)/2-mxp,(p.y+q.y)/2-myp)/300));
+        ctx.strokeStyle=`rgba(${cc[0]|0},${cc[1]|0},${cc[2]|0},${((1-d/141)*.10+near*.13).toFixed(3)})`;
+        ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(q.x,q.y); ctx.stroke();
+      }
+    }
+  }
+  for(const p of nodes){
+    const pulse=.55+Math.sin(time*1.4+p.ph)*.45;
+    ctx.fillStyle=`rgba(${cc[0]|0},${cc[1]|0},${cc[2]|0},${(.18+pulse*.30).toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r*(.8+pulse*.5),0,7); ctx.fill();
+  }
+}
+addEventListener("pointermove",e=>{ mx=e.clientX/innerWidth; my=e.clientY/innerHeight; });
+
+/* ============================================================
+   VOICE
+   ============================================================ */
+const synth = window.speechSynthesis;
+const PREF = ["samantha","google uk english female","google us english","karen","moira","fiona","serena","zira","aria","jenny","daniel","alex"];
+function loadVoices(){
+  if(!synth) return;
+  voices = synth.getVoices().filter(v=>/^en/i.test(v.lang));
+  if(!voices.length) return;
+  const sel=$("voiceSel"); sel.innerHTML="";
+  voices.forEach((v,k)=>{
+    const o=document.createElement("option");
+    o.value=k; o.textContent=v.name.replace(/\s*\(.*?\)/,"").slice(0,26);
+    sel.appendChild(o);
+  });
+  let best=0, score=-1;
+  voices.forEach((v,k)=>{ const s=PREF.findIndex(p=>v.name.toLowerCase().includes(p));
+    const sc = s<0?0:100-s; if(sc>score){score=sc;best=k;} });
+  sel.value=best; voice=voices[best];
+  sel.onchange=()=>{ voice=voices[+sel.value]; };
+}
+if(synth){ loadVoices(); synth.onvoiceschanged=loadVoices; }
+
+function speak(text,who,onEnd){
+  const words = text.split(/\s+/).length;
+  const est = words*385+650;
+  clearTimeout(advTimer); clearInterval(capTimer);
+  if(!sound || !synth || !voice){
+    speaking=true; runCaptionTimer(est);
+    advTimer=setTimeout(()=>{speaking=false;onEnd&&onEnd();},est);
+    return;
+  }
+  synth.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.voice=voice; u.lang=voice.lang;
+  u.rate  = who==="buddy" ? 1.06 : .94;
+  u.pitch = who==="buddy" ? 1.42 : 1.0;
+  u.volume=1;
+  const total=text.length;
+  u.onboundary=e=>{ if(e.charIndex!=null) setCapProgress(e.charIndex/total); };
+  u.onstart=()=>{ speaking=true; };
+  u.onend=()=>{ setCapProgress(1); speaking=false; onEnd&&onEnd(); };
+  u.onerror=()=>{ speaking=false; onEnd&&onEnd(); };
+  speaking=true; runCaptionTimer(est,true);
+  synth.speak(u);
+  advTimer=setTimeout(()=>{ if(speaking && !synth.speaking){ speaking=false; onEnd&&onEnd(); } }, est+4200);
+}
+function stopSpeech(){ if(synth) synth.cancel(); clearTimeout(advTimer); clearInterval(capTimer); speaking=false; }
+
+/* ============================================================
+   CAPTIONS
+   ============================================================ */
+let capWords=[];
+function renderCaption(text,who){
+  const el=$("caption");
+  el.className = "caption"+(who==="buddy"?" buddyline":"");
+  $("speaker").textContent = who==="buddy" ? "Buddy" : "Pulse";
+  el.innerHTML="";
+  capWords=[];
+  text.split(" ").forEach((wd,k)=>{
+    const s=document.createElement("w"); s.textContent=wd+" ";
+    el.appendChild(s); capWords.push(s);
+  });
+  capProg=0; setCapProgress(0);
+}
+function setCapProgress(p){
+  capProg=p;
+  const n=Math.round(p*capWords.length);
+  capWords.forEach((s,k)=>s.classList.toggle("said",k<n));
+}
+function runCaptionTimer(ms,soft){
+  clearInterval(capTimer);
+  const start=performance.now();
+  capTimer=setInterval(()=>{
+    const p=(performance.now()-start)/ms;
+    if(!soft || capProg<.02) setCapProgress(Math.min(1,p));
+    if(p>=1) clearInterval(capTimer);
+  },70);
+}
+
+/* ============================================================
+   CHAPTERS + TRANSPORT
+   ============================================================ */
+const scenes=[]; B.forEach((b,k)=>{ const last=scenes[scenes.length-1];
+  if(!last||last.name!==b.s) scenes.push({name:b.s,start:k,count:1}); else last.count++; });
+const track=$("track");
+scenes.forEach((sc,k)=>{
+  const d=document.createElement("div"); d.className="seg"; d.title=sc.name;
+  d.style.flex=sc.count; d.innerHTML="<i></i>";
+  d.onclick=()=>{ jump(sc.start); };
+  track.appendChild(d);
+});
+function paintTrack(){
+  scenes.forEach((sc,k)=>{
+    const bar=track.children[k].firstElementChild;
+    const done=Math.min(1,Math.max(0,(i-sc.start+1)/sc.count));
+    bar.style.width=(done*100)+"%";
+  });
+  $("chapName").textContent = B[Math.min(i,B.length-1)].s;
+  $("timecode").textContent = String(Math.min(i+1,B.length)).padStart(2,"0")+" / "+B.length;
+}
+
+/* ============================================================
+   PLAYBACK ENGINE
+   ============================================================ */
+let cpAnswered=false, cpPicked=[];
+
+function show(which){
+  $("sayBlock").classList.toggle("hidden",which!=="say");
+  $("cpBlock").classList.toggle("hidden",which!=="cp");
+  $("endBlock").classList.toggle("hidden",which!=="end");
+}
+
+function render(){
+  paintTrack();
+  if(i>=B.length){ finish(); return; }
+  const b=B[i];
+  if(b.cp) renderCP(b); else renderSay(b);
+}
+
+function renderSay(b){
+  show("say");
+  setMood(b.m);
+  renderCaption(b.t,b.w);
+  if(playing) speak(b.t,b.w,()=>{ if(playing) next(); });
+}
+
+function renderCP(b){
+  show("cp");
+  cpAnswered=false; cpPicked=[];
+  setMood("thinking");
+  $("cpEyebrow").textContent = `Checkpoint ${b.cp} of 6`+(b.multi?" · pick as many as you like":"");
+  $("cpQ").textContent = b.q;
+  $("cpReveal").classList.add("hidden");
+  const box=$("cpOpts"); box.innerHTML="";
+  b.o.forEach((o,k)=>{
+    const btn=document.createElement("button");
+    btn.className="opt"; btn.type="button";
+    btn.innerHTML=`<span class="key">${k+1}</span><span>${o.a}</span>`;
+    btn.onclick=()=>pick(b,k,btn);
+    box.appendChild(btn);
+  });
+  const act=$("cpActions"); act.innerHTML="";
+  if(b.multi){
+    const done=document.createElement("button");
+    done.className="btn solid"; done.textContent="That's my answer";
+    done.onclick=()=>resolveCP(b);
+    act.appendChild(done);
+  }
+  const skip=document.createElement("button");
+  skip.className="btn ghost"; skip.textContent="Skip this question";
+  skip.onclick=()=>{ stopSpeech(); next(); };
+  act.appendChild(skip);
+  if(playing) speak(b.q,null,()=>{ setMood("thinking"); });
+}
+
+function pick(b,k,btn){
+  if(cpAnswered) return;
+  if(b.multi){
+    btn.classList.toggle("chosen");
+    const idx=cpPicked.indexOf(k);
+    if(idx<0) cpPicked.push(k); else cpPicked.splice(idx,1);
+    return;
+  }
+  cpPicked=[k]; btn.classList.add("chosen");
+  resolveCP(b);
+}
+
+function resolveCP(b){
+  if(cpAnswered) return;
+  cpAnswered=true;
+  stopSpeech();
+  const opts=[...$("cpOpts").children];
+  opts.forEach((el,k)=>{
+    el.disabled=true;
+    if(b.correct===k) el.classList.add("marked");
+  });
+  const res = b.multi ? b.shared : (b.o[cpPicked[0]] || b.shared || {r:"Let's keep going.",m:"warm"});
+  setMood(res.m||"warm");
+  const rv=$("cpReveal");
+  rv.textContent=res.r; rv.classList.remove("hidden");
+  const act=$("cpActions"); act.innerHTML="";
+  const cont=document.createElement("button");
+  cont.className="btn solid"; cont.textContent="Continue";
+  cont.onclick=()=>{ stopSpeech(); next(); };
+  act.appendChild(cont);
+  if(playing) speak(res.r,null,()=>{ if(playing) next(); });
+  else cont.focus();
+}
+
+function next(){ i++; if(i>=B.length){ finish(); return; } render(); }
+function prev(){ stopSpeech(); i=Math.max(0,i-1); render(); }
+function jump(n){ stopSpeech(); i=n; if(!playing){playing=true;setPlayIcon();} render(); }
+
+function finish(){
+  i=B.length; paintTrack(); playing=false; setPlayIcon(); stopSpeech();
+  setMood("warm"); show("end");
+}
+
+function setPlayIcon(){
+  $("playIcon").innerHTML = playing
+    ? '<path d="M7 5h3.5v14H7zm6.5 0H17v14h-3.5z"/>'
+    : '<path d="M8 5v14l11-7z"/>';
+}
+
+/* ---------- controls ---------- */
+$("playBtn").onclick=()=>{
+  if(i>=B.length){ i=0; }
+  playing=!playing; setPlayIcon();
+  if(playing) render(); else stopSpeech();
+};
+$("nextBtn").onclick=()=>{ stopSpeech(); next(); };
+$("prevBtn").onclick=prev;
+$("restartBtn").onclick=()=>{ stopSpeech(); i=0; playing=true; setPlayIcon(); render(); };
+$("soundBtn").onclick=()=>{
+  sound=!sound; stopSpeech();
+  $("soundIcon").innerHTML = sound
+    ? '<path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4 4 0 00-2-3.46v6.92A4 4 0 0016.5 12z"/>'
+    : '<path d="M4 9v6h4l5 4V5L8 9H4zm15.5 3l2.2-2.2-1.1-1.1-2.2 2.2-2.2-2.2-1.1 1.1 2.2 2.2-2.2 2.2 1.1 1.1 2.2-2.2 2.2 2.2 1.1-1.1z"/>';
+  if(playing && !B[i]?.cp) render();
+};
+$("replay").onclick=()=>{ i=0; playing=true; setPlayIcon(); render(); };
+$("toDash").onclick=()=>{
+  window.dispatchEvent(new CustomEvent("neuropulse:explainer-complete"));
+  $("toDash").textContent="Handing you over…";
+};
+
+addEventListener("keydown",e=>{
+  if(!started) return;
+  if(e.code==="Space"){ e.preventDefault(); $("playBtn").click(); }
+  else if(e.code==="ArrowRight"){ $("nextBtn").click(); }
+  else if(e.code==="ArrowLeft"){ prev(); }
+  else if(/^Digit[1-6]$/.test(e.code)){
+    const n=+e.code.slice(5)-1;
+    const opts=$("cpOpts").children;
+    if(!$("cpBlock").classList.contains("hidden") && opts[n]) opts[n].click();
+  }
+});
+
+/* ---------- start ---------- */
+$("wake").onclick=()=>{
+  started=true;
+  $("gate").classList.add("hidden");
+  if(synth){ const warm=new SpeechSynthesisUtterance(" "); warm.volume=0; synth.speak(warm); }
+  setTimeout(()=>{ playing=true; setPlayIcon(); i=0; render(); },420);
+};
+
+setMood("dormant");
+show("say");
+renderCaption("","");
+paintTrack();
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Science | Neuro-Pulse</title>
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/landing.css">
+    <link rel="stylesheet" href="css/science.css">
+</head>
+<body>
+    <div class="site-wrapper">
+<!-- @include nav -->
+
+        <header class="science-header">
+            <h1>The Science Behind the Pulse</h1>
+            <p>Discover how we combine psychological modeling with Machine Learning to predict and visualize student stress.</p>
+        </header>
+
+        <div class="section-container">
+            <!-- ML Pipeline -->
+            <div class="science-card">
+                <h2>1. The Machine Learning Pipeline</h2>
+                <p>Our backend is powered by a custom Scikit-Learn pipeline. When you input your 15 metrics, they don't just go into a simple formula; they pass through a trained AI model to classify your overall mental state.</p>
+                <div class="pipeline">
+                    <div class="pipe-node">
+                        <h4>15 Inputs</h4>
+                        <p>Raw psychological & academic metrics</p>
+                    </div>
+                    <div class="arrow"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg></div>
+                    <div class="pipe-node">
+                        <h4>StandardScaler</h4>
+                        <p>Normalizes data for equal weighting</p>
+                    </div>
+                    <div class="arrow"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg></div>
+                    <div class="pipe-node">
+                        <h4>PCA</h4>
+                        <p>Reduces noise down to 12 core components</p>
+                    </div>
+                    <div class="arrow"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg></div>
+                    <div class="pipe-node">
+                        <h4>SVC Model</h4>
+                        <p>Predicts stress class (0, 1, or 2)</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Somatic Symptoms -->
+            <div class="science-card">
+                <h2>2. Somatic Symptoms & The Organ Crew</h2>
+                <p>Mental stress doesn't just stay in your head—it manifests physically. This is known as <strong>somatic symptomology</strong>. Our "Organ Crew" UI isn't just for looks; it visually represents real biological responses to psychological distress.</p>
+                <ul class="science-list">
+                    <li><strong>The Lungs:</strong> High stress, bullying, or career concerns trigger the body's fight-or-flight response, causing rapid, shallow breathing (hyperventilation).</li>
+                    <li><strong>The Heart:</strong> Anxiety spikes blood pressure, causing the heart to overwork and beat faster to pump blood to muscles.</li>
+                    <li><strong>The Stomach:</strong> The gut is often called the "second brain." High stress shuts down digestion, resulting in a feeling of emptiness or sickness.</li>
+                </ul>
+            </div>
+
+            <!-- Feature Importance -->
+            <div class="science-card">
+                <h2>3. What Matters Most? (Feature Weights)</h2>
+                <p>Not all metrics are created equal. Based on our model's training on student datasets, here is a theoretical breakdown of which factors have the highest impact on pushing a student into a "High Stress" classification.</p>
+                
+                <div class="feature-bar-wrap">
+                    <div class="feature-label"><span>Academic Pressure Ratio</span><span>High Impact</span></div>
+                    <div class="bar-bg"><div class="bar-fill" style="width: 85%;"></div></div>
+                </div>
+                <div class="feature-bar-wrap">
+                    <div class="feature-label"><span>Sleep Quality</span><span>High Impact</span></div>
+                    <div class="bar-bg"><div class="bar-fill" style="width: 78%;"></div></div>
+                </div>
+                <div class="feature-bar-wrap">
+                    <div class="feature-label"><span>Anxiety & Depression</span><span>High Impact</span></div>
+                    <div class="bar-bg"><div class="bar-fill" style="width: 75%;"></div></div>
+                </div>
+                <div class="feature-bar-wrap">
+                    <div class="feature-label"><span>Bullying</span><span>Moderate Impact</span></div>
+                    <div class="bar-bg"><div class="bar-fill" style="width: 60%;"></div></div>
+                </div>
+                <div class="feature-bar-wrap">
+                    <div class="feature-label"><span>Extracurricular Activities</span><span>Lower Impact</span></div>
+                    <div class="bar-bg"><div class="bar-fill" style="width: 35%;"></div></div>
+                </div>
+            </div>
+
+            <!-- SDG 3 -->
+            <div class="science-card">
+                <h2>4. UN SDG 3 Alignment</h2>
+                <p>Neuro-Pulse is directly aligned with the United Nations Sustainable Development Goal 3: <strong>Ensure healthy lives and promote well-being for all at all ages.</strong></p>
+                <p>By providing an early-warning detection system for student burnout, we aim to intercept mental health crises before they require clinical intervention, fostering a healthier, more supportive educational environment.</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
