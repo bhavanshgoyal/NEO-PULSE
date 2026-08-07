@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neuro-Pulse | AI Student Wellness</title>
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <meta name="description" content="AI-driven student stress monitoring system aligned with UN SDG 3">
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/index.css">
+    <script src="https://cdn.jsdelivr.net/npm/animejs@3.2.1/lib/anime.min.js"></script>
+    
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+    <!-- Companion — a quiet presence, not a character. Lives at a fixed
+         home position and only moves when it has something to do (see
+         mascot.js buddyInteractWithSlider / buddyNudgeScore). Hidden
+         entirely via the header's "Hide companion" toggle. -->
+    <div id="buddy" class="buddy" title="Pulse — your companion">
+        <div class="buddy-orb"></div>
+        <div class="buddy-speech" id="buddy-speech"></div>
+    </div>
+
+    <!-- Breathing Guide Overlay -->
+    <div class="breathing-overlay" id="breathing-overlay">
+        <div class="breathing-content">
+            <div class="breathing-circle" id="breathing-circle"></div>
+            <div class="breathing-text" id="breathing-text">Breathe in...</div>
+            <button class="breathing-dismiss" id="breathing-dismiss">I'm okay, dismiss</button>
+        </div>
+    </div>
+
+    <!-- 3D Neural Network Background -->
+    <div id="three-container"></div>
+
+    <div id="app">
+        <!-- Minimal Header -->
+        <header class="header">
+            <div class="brand">
+                <div class="brand-icon">
+                    <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+                        <circle cx="16" cy="16" r="14" fill="none" stroke="#6c5ce7" stroke-width="2"/>
+                        <circle cx="16" cy="16" r="6" fill="#6c5ce7" opacity="0.6"/>
+                        <circle cx="16" cy="16" r="2" fill="#a8edea"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="brand-name">neuro-pulse</h1>
+                    <span class="brand-tag">student wellness · sdg 3</span>
+                </div>
+            </div>
+            <div class="header-right">
+                <a href="index.html" class="btn-ghost">Back to home</a>
+                <span class="sim-badge" id="sim-badge">Simulated data</span>
+                <span class="sim-badge sim-badge-alert" id="model-badge" title="The trained model failed to load — this is a rough heuristic, not the real prediction pipeline">Fallback model</span>
+                <div class="status-pill" id="status-pill">
+                    <span class="status-dot"></span>
+                    <span id="status-text">Ready</span>
+                </div>
+                <button id="toggle-stream" class="btn-stream" aria-pressed="false">Live stream</button>
+                <button id="buddy-toggle" class="btn-icon" type="button" title="Hide companion" aria-pressed="false" aria-label="Hide companion">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M53.92,34.62A8,8,0,1,0,42.08,45.38L73.55,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V175.09l42.08,46.29a8,8,0,1,0,11.84-10.76ZM32,96H72v64H32ZM144,207.64,88,164.09V95.89l56,61.6Zm42-63.77a24,24,0,0,0,0-31.72,8,8,0,1,1,12-10.57,40,40,0,0,1,0,52.88,8,8,0,0,1-12-10.59Zm-80.16-76a8,8,0,0,1,1.4-11.23l39.85-31A8,8,0,0,1,160,32v74.83a8,8,0,0,1-16,0V48.36l-26.94,21A8,8,0,0,1,105.84,67.91ZM248,128a79.9,79.9,0,0,1-20.37,53.34,8,8,0,0,1-11.92-10.67,64,64,0,0,0,0-85.33,8,8,0,1,1,11.92-10.67A79.83,79.83,0,0,1,248,128Z"/></svg>
+                </button>
+                <button id="motion-toggle" class="btn-icon" type="button" title="Reduce motion" aria-pressed="false" aria-label="Reduce motion">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M64,105V40a8,8,0,0,0-16,0v65a32,32,0,0,0,0,62v49a8,8,0,0,0,16,0V167a32,32,0,0,0,0-62Zm-8,47a16,16,0,1,1,16-16A16,16,0,0,1,56,152Zm80-95V40a8,8,0,0,0-16,0V57a32,32,0,0,0,0,62v97a8,8,0,0,0,16,0V119a32,32,0,0,0,0-62Zm-8,47a16,16,0,1,1,16-16A16,16,0,0,1,128,104Zm104,64a32.06,32.06,0,0,0-24-31V40a8,8,0,0,0-16,0v97a32,32,0,0,0,0,62v17a8,8,0,0,0,16,0V199A32.06,32.06,0,0,0,232,168Zm-32,16a16,16,0,1,1,16-16A16,16,0,0,1,200,184Z"/></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Bento Dashboard -->
+        <main class="bento">
+            
+            <!-- Card: Psychological Profile Input -->
+            <section class="card card-vitals" id="card-vitals">
+                <div class="card-header">
+                    <span class="card-label">Psychological Profile</span>
+                    <span class="card-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M248,124a56.11,56.11,0,0,0-32-50.61V72a48,48,0,0,0-88-26.49A48,48,0,0,0,40,72v1.39a56,56,0,0,0,0,101.2V176a48,48,0,0,0,88,26.49A48,48,0,0,0,216,176v-1.41A56.09,56.09,0,0,0,248,124ZM88,208a32,32,0,0,1-31.81-28.56A55.87,55.87,0,0,0,64,180h8a8,8,0,0,0,0-16H64A40,40,0,0,1,50.67,86.27,8,8,0,0,0,56,78.73V72a32,32,0,0,1,64,0v68.26A47.8,47.8,0,0,0,88,128a8,8,0,0,0,0,16,32,32,0,0,1,0,64Zm104-44h-8a8,8,0,0,0,0,16h8a55.87,55.87,0,0,0,7.81-.56A32,32,0,1,1,168,144a8,8,0,0,0,0-16,47.8,47.8,0,0,0-32,12.26V72a32,32,0,0,1,64,0v6.73a8,8,0,0,0,5.33,7.54A40,40,0,0,1,192,164Zm16-52a8,8,0,0,1-8,8h-4a36,36,0,0,1-36-36V80a8,8,0,0,1,16,0v4a20,20,0,0,0,20,20h4A8,8,0,0,1,208,112ZM60,120H56a8,8,0,0,1,0-16h4A20,20,0,0,0,80,84V80a8,8,0,0,1,16,0v4A36,36,0,0,1,60,120Z"/></svg></span>
+                </div>
+                <div class="vitals-stack">
+                    <div class="vital-row">
+                        <div class="vital-info">
+                            <label class="vital-name" for="anxiety_level">Anxiety Level</label>
+                            <span class="vital-value" id="anxiety_level-val">10</span>
+                        </div>
+                        <input type="range" id="anxiety_level" min="0" max="21" value="10" class="slider">
+                    </div>
+                    <div class="vital-row">
+                        <div class="vital-info">
+                            <label class="vital-name" for="depression">Depression</label>
+                            <span class="vital-value" id="depression-val">10</span>
+                        </div>
+                        <input type="range" id="depression" min="0" max="27" value="10" class="slider">
+                    </div>
+                    <div class="vital-row">
+                        <div class="vital-info">
+                            <label class="vital-name" for="sleep_quality">Sleep Quality</label>
+                            <span class="vital-value" id="sleep_quality-val">3</span>
+                        </div>
+                        <input type="range" id="sleep_quality" min="0" max="5" value="3" class="slider">
+                    </div>
+                    <div class="vital-row" style="border-bottom: none;">
+                        <div class="vital-info">
+                            <label class="vital-name" for="academic_performance">Academic Performance</label>
+                            <span class="vital-value" id="academic_performance-val">3</span>
+                        </div>
+                        <input type="range" id="academic_performance" min="0" max="5" value="3" class="slider">
+                    </div>
+                    
+                    <!-- Advanced Metrics Collapsible -->
+                    <details class="advanced-metrics">
+                        <summary>Advanced Metrics</summary>
+                        <div class="advanced-stack">
+                            <div class="vital-row"><div class="vital-info"><label class="vital-name" for="self_esteem">Self Esteem</label><span class="vital-value" id="self_esteem-val">15</span></div><input type="range" id="self_esteem" min="0" max="30" value="15" class="slider"></div>
+                            <div class="vital-row"><div class="vital-info"><label class="vital-name" for="headache">Headache</label><span class="vital-value" id="headache-val">2</span></div><input type="range" id="headache" min="0" max="5" value="2" class="slider"></div>
+                            <div class="vital-row"><div class="vital-info"><label class="vital-name" for="blood_pressure">Blood Pressure</label><span class="vital-value" id="blood_pressure-val">2</span></div><input type="range" id="blood_pressure" min="1" max="3" value="2" class="slider"></div>
+                            <div class="vital-row"><div class="vital-info"><label class="vital-name" for="safety">Safety</label><span class="vital-value" id="safety-val">3</span></div><input type="range" id="safety" min="0" max="5" value="3" class="slider"></div>
+                            <div class="vital-row"><div class="vital-info"><label class="vital-name" for="basic_needs">Basic Needs</label><span class="vital-value" id="basic_needs-val">3</span></div><input type="range" id="basic_needs" min="0" max="5" value="3" class="slider"></div>
+                            <div class="vital-row"><div class="vital-info"><label class="vital-name" for="teacher_student_relationship">Teacher Relationship</label><span class="vital-value" id="teacher_student_relationship-val">3</span></div><input type="range" id="teacher_student_relationship" min="0" max="5" value="3" class="slider"></div>
+                            <div class="vital-row"><div class="vital-info"><label class="vital-name" for="future_career_concerns">Career Concerns</label><span class="vital-value" id="future_career_concerns-val">3</span></div><input type="range" id="future_career_concerns" min="0" max="5" value="3" class="slider"></div>
+                            <div class="vital-row"><div class="vital-info"><label class="vital-name" for="social_support">Social Support</label><span class="vital-value" id="social_support-val">2</span></div><input type="range" id="social_support" min="0" max="3" value="2" class="slider"></div>
+                            <div class="vital-row"><div class="vital-info"><label class="vital-name" for="extracurricular_activities">Extracurriculars</label><span class="vital-value" id="extracurricular_activities-val">2</span></div><input type="range" id="extracurricular_activities" min="0" max="5" value="2" class="slider"></div>
+                            <div class="vital-row"><div class="vital-info"><label class="vital-name" for="bullying">Bullying</label><span class="vital-value" id="bullying-val">0</span></div><input type="range" id="bullying" min="0" max="5" value="0" class="slider"></div>
+                            <div class="vital-row" style="border-bottom: none;"><div class="vital-info"><label class="vital-name" for="academic_pressure_ratio">Academic Pressure Ratio</label><span class="vital-value" id="academic_pressure_ratio-val">2.5</span></div><input type="range" id="academic_pressure_ratio" min="0" max="5" step="0.1" value="2.5" class="slider"></div>
+                        </div>
+                    </details>
+                </div>
+            </section>
+
+            <!-- Card: Organ Crew Mascot (center, large) -->
+            <section class="card card-mascot" id="card-mascot">
+                
+                <div class="mascot-layer" id="mascot-layer">
+                    <!-- Wellness Score -->
+                    <div class="wellness-score-wrap">
+                        <svg class="score-ring" viewBox="0 0 120 120">
+                            <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="8"/>
+                            <circle id="score-ring-fill" cx="60" cy="60" r="52" fill="none" stroke="#00cec9" stroke-width="8" stroke-linecap="round" stroke-dasharray="327" stroke-dashoffset="327" transform="rotate(-90 60 60)"/>
+                        </svg>
+                        <div class="score-number" id="wellness-number">--</div>
+                        <div class="score-label">Wellness</div>
+                    </div>
+
+                    <!-- Neural Connections (behind organs) -->
+                    <svg class="neural-svg" id="neural-svg" viewBox="0 0 500 300" preserveAspectRatio="xMidYMid meet">
+                        <path class="neural-path" d="M 250 60 Q 180 90 120 120" id="n-brain-heart"/>
+                        <path class="neural-path" d="M 250 60 Q 320 90 380 120" id="n-brain-lungs"/>
+                        <path class="neural-path" d="M 120 120 Q 140 190 150 230" id="n-heart-eye"/>
+                        <path class="neural-path" d="M 380 120 Q 360 190 350 230" id="n-lungs-stomach"/>
+                        <path class="neural-path" d="M 150 230 Q 250 250 350 230" id="n-eye-stomach"/>
+                        <!-- Neural particles -->
+                        <circle r="3" fill="#00cec9" class="neural-particle"><animateMotion dur="2s" repeatCount="indefinite"><mpath href="#n-brain-heart"/></animateMotion></circle>
+                        <circle r="3" fill="#a29bfe" class="neural-particle"><animateMotion dur="2.5s" repeatCount="indefinite"><mpath href="#n-brain-lungs"/></animateMotion></circle>
+                        <circle r="2" fill="#fd79a8" class="neural-particle"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#n-heart-eye"/></animateMotion></circle>
+                        <circle r="2" fill="#ffeaa7" class="neural-particle"><animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#n-lungs-stomach"/></animateMotion></circle>
+                        <circle r="2" fill="#81ecec" class="neural-particle"><animateMotion dur="3s" repeatCount="indefinite"><mpath href="#n-eye-stomach"/></animateMotion></circle>
+                    </svg>
+
+                    <!-- Organ Crew -->
+                    <div class="organ-crew">
+                        <!-- BRAIN (center top, largest) -->
+                        <div class="organ organ-brain" id="organ-brain" tabindex="0" role="img">
+                            <div class="health-ring-wrap"><svg class="health-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="4"/><circle class="health-ring-fill" id="brain-ring" cx="50" cy="50" r="46" fill="none" stroke="#00cec9" stroke-width="4" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="0" transform="rotate(-90 50 50)"/></svg></div>
+                            <svg viewBox="0 0 140 130" class="organ-svg brain-svg" aria-hidden="true">
+                                <defs>
+                                    <radialGradient id="brainFill" cx="50%" cy="40%" r="55%">
+                                        <stop class="grad-stop-a" offset="0%"/><stop class="grad-stop-b" offset="100%"/>
+                                    </radialGradient>
+                                </defs>
+                                <!-- Left hemisphere -->
+                                <path d="M 67 20 C 50 15, 20 25, 15 55 C 10 85, 30 110, 55 105 C 62 103, 67 95, 67 85 Z" fill="url(#brainFill)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+                                <!-- Right hemisphere -->
+                                <path d="M 73 20 C 90 15, 120 25, 125 55 C 130 85, 110 110, 85 105 C 78 103, 73 95, 73 85 Z" fill="url(#brainFill)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+                                <!-- Folds -->
+                                <path d="M 30 45 Q 45 35, 55 55 T 35 75" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+                                <path d="M 110 45 Q 95 35, 85 55 T 105 75" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+                                <!-- Activity glow — pulses with anxiety/depression composite, replaces facial expression -->
+                                <ellipse cx="70" cy="58" rx="30" ry="22" fill="white" opacity="0.1" class="organ-glow brain-glow"/>
+                            </svg>
+                            <div class="organ-speech" id="brain-speech" aria-hidden="true">Stable</div>
+                            <div class="organ-label">Cerebro</div>
+                        </div>
+
+                        <!-- HEART (left middle) -->
+                        <div class="organ organ-heart" id="organ-heart" tabindex="0" role="img">
+                            <div class="health-ring-wrap"><svg class="health-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="4"/><circle class="health-ring-fill" id="heart-ring" cx="50" cy="50" r="46" fill="none" stroke="#00cec9" stroke-width="4" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="0" transform="rotate(-90 50 50)"/></svg></div>
+                            <svg viewBox="0 0 100 100" class="organ-svg heart-svg" aria-hidden="true">
+                                <defs>
+                                    <radialGradient id="heartFill" cx="50%" cy="40%" r="55%">
+                                        <stop class="grad-stop-a" offset="0%"/><stop class="grad-stop-b" offset="100%"/>
+                                    </radialGradient>
+                                </defs>
+                                <!-- Heart shape -->
+                                <path d="M 50 85 C 20 65, 5 40, 15 28 C 25 16, 40 18, 50 35 C 60 18, 75 16, 85 28 C 95 40, 80 65, 50 85 Z" fill="url(#heartFill)" class="heart-body"/>
+                                <!-- Soft highlight for dimension, not a face -->
+                                <path d="M 22 32 C 20 25, 28 20, 36 24" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="3" stroke-linecap="round"/>
+                            </svg>
+                            <div class="organ-speech" id="heart-speech" aria-hidden="true">Stable</div>
+                            <div class="organ-label">Cardio</div>
+                        </div>
+
+                        <!-- LUNGS (right middle) -->
+                        <div class="organ organ-lungs" id="organ-lungs" tabindex="0" role="img">
+                            <div class="health-ring-wrap"><svg class="health-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="4"/><circle class="health-ring-fill" id="lungs-ring" cx="50" cy="50" r="46" fill="none" stroke="#00cec9" stroke-width="4" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="0" transform="rotate(-90 50 50)"/></svg></div>
+                            <svg viewBox="0 0 110 100" class="organ-svg lungs-svg" aria-hidden="true">
+                                <defs>
+                                    <radialGradient id="lungFill" cx="50%" cy="40%" r="55%">
+                                        <stop class="grad-stop-a" offset="0%"/><stop class="grad-stop-b" offset="100%"/>
+                                    </radialGradient>
+                                </defs>
+                                <!-- Trachea -->
+                                <rect x="51" y="10" width="8" height="30" rx="4" fill="rgba(255,255,255,0.5)"/>
+                                <!-- Left lung -->
+                                <path d="M 51 35 C 45 40, 10 45, 10 65 C 10 85, 30 90, 45 85 C 50 83, 51 75, 51 70 Z" fill="url(#lungFill)" class="lung-left"/>
+                                <!-- Right lung -->
+                                <path d="M 59 35 C 65 40, 100 45, 100 65 C 100 85, 80 90, 65 85 C 60 83, 59 75, 59 70 Z" fill="url(#lungFill)" class="lung-right"/>
+                                <!-- Bronchi detail, not a face -->
+                                <path d="M 51 38 Q 38 48, 30 62" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="2" stroke-linecap="round"/>
+                                <path d="M 59 38 Q 72 48, 80 62" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="2" stroke-linecap="round"/>
+                            </svg>
+                            <div class="organ-speech" id="lungs-speech" aria-hidden="true">Stable</div>
+                            <div class="organ-label">Breather</div>
+                        </div>
+
+                        <!-- EYE (bottom left) -->
+                        <div class="organ organ-eye" id="organ-eye" tabindex="0" role="img">
+                            <div class="health-ring-wrap"><svg class="health-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="4"/><circle class="health-ring-fill" id="eye-ring" cx="50" cy="50" r="46" fill="none" stroke="#00cec9" stroke-width="4" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="0" transform="rotate(-90 50 50)"/></svg></div>
+                            <svg viewBox="0 0 110 80" class="organ-svg eye-svg" aria-hidden="true">
+                                <defs>
+                                    <radialGradient id="irisFill" cx="50%" cy="50%" r="50%">
+                                        <stop class="grad-stop-a" offset="0%"/><stop class="grad-stop-b" offset="100%"/>
+                                    </radialGradient>
+                                </defs>
+                                <!-- Eye white (almond shape) -->
+                                <path d="M 10 40 Q 55 5, 100 40 Q 55 75, 10 40 Z" fill="white" stroke="#e2e8f0" stroke-width="1"/>
+                                <!-- Iris -->
+                                <circle cx="55" cy="40" r="18" fill="url(#irisFill)" class="eye-iris"/>
+                                <!-- Pupil — dilates with academic performance, tracks the cursor (see mascot.js initMouseTracking) -->
+                                <circle cx="55" cy="40" r="9" fill="#08111a" class="eye-main-pupil organ-pupil"/>
+                                <!-- Glint -->
+                                <circle cx="50" cy="35" r="4" fill="white" opacity="0.9"/>
+                                <circle cx="60" cy="45" r="2" fill="white" opacity="0.5"/>
+                                <!-- Eyelid — drops when sleep quality is low -->
+                                <path id="eye-eyelid" d="M 10 40 Q 55 5, 100 40 Q 55 5, 10 40 Z" class="eye-eyelid"/>
+                                <!-- Bloodshot veins (hidden default) -->
+                                <g class="eye-veins" opacity="0">
+                                    <line x1="15" y1="35" x2="35" y2="38" stroke="#ef4444" stroke-width="0.8" opacity="0.7"/>
+                                    <line x1="18" y1="45" x2="33" y2="42" stroke="#ef4444" stroke-width="0.6" opacity="0.5"/>
+                                    <line x1="95" y1="35" x2="78" y2="38" stroke="#ef4444" stroke-width="0.8" opacity="0.7"/>
+                                    <line x1="92" y1="45" x2="80" y2="42" stroke="#ef4444" stroke-width="0.6" opacity="0.5"/>
+                                </g>
+                            </svg>
+                            <div class="organ-speech" id="eye-speech" aria-hidden="true">Stable</div>
+                            <div class="organ-label">Iris</div>
+                        </div>
+
+                        <!-- STOMACH (bottom right) -->
+                        <div class="organ organ-stomach" id="organ-stomach" tabindex="0" role="img">
+                            <div class="health-ring-wrap"><svg class="health-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="4"/><circle class="health-ring-fill" id="stomach-ring" cx="50" cy="50" r="46" fill="none" stroke="#00cec9" stroke-width="4" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="0" transform="rotate(-90 50 50)"/></svg></div>
+                            <svg viewBox="0 0 100 100" class="organ-svg stomach-svg" aria-hidden="true">
+                                <defs>
+                                    <radialGradient id="stomachFill" cx="50%" cy="40%" r="55%">
+                                        <stop class="grad-stop-a" offset="0%"/><stop class="grad-stop-b" offset="100%"/>
+                                    </radialGradient>
+                                </defs>
+                                <!-- Stomach shape -->
+                                <path d="M 40 15 C 30 15, 20 25, 20 40 C 20 60, 25 70, 35 80 C 45 90, 65 90, 75 75 C 85 60, 80 35, 70 25 C 65 20, 55 15, 40 15 Z" fill="url(#stomachFill)" class="stomach-body"/>
+                                <!-- Soft highlight for dimension, not a face -->
+                                <path d="M 30 32 C 29 26, 34 22, 40 23" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2.5" stroke-linecap="round"/>
+                                <!-- Fuel gauge background -->
+                                <rect x="25" y="55" width="50" height="7" rx="3.5" fill="rgba(0,0,0,0.25)"/>
+                                <!-- Fuel gauge fill -->
+                                <rect id="stomach-fuel" x="25" y="55" width="38" height="7" rx="3.5" fill="#fbbf24"/>
+                            </svg>
+                            <div class="organ-speech" id="stomach-speech" aria-hidden="true">Stable</div>
+                            <div class="organ-label">Belly</div>
+                        </div>
+                    </div>
+
+                    <div class="mascot-mood-text" id="mascot-mood">Checking in on your wellness...</div>
+                </div>
+            </section>
+
+            <!-- Card: Predictions -->
+            <section class="card card-predictions" id="card-predictions">
+                <div class="card-header">
+                    <span class="card-label">AI Predictions</span>
+                    <span class="card-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M207.06,72.67A111.24,111.24,0,0,0,128,40h-.4C66.07,40.21,16,91,16,153.13V176a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V152A111.25,111.25,0,0,0,207.06,72.67ZM224,176H119.71l54.76-75.3a8,8,0,0,0-12.94-9.42L99.92,176H32V153.13c0-3.08.15-6.12.43-9.13H56a8,8,0,0,0,0-16H35.27c10.32-38.86,44-68.24,84.73-71.66V80a8,8,0,0,0,16,0V56.33A96.14,96.14,0,0,1,221,128H200a8,8,0,0,0,0,16h23.67c.21,2.65.33,5.31.33,8Z"/></svg></span>
+                </div>
+                <div class="pred-stack">
+                    <div class="pred-item pred-stress">
+                        <span class="pred-name">Stress Level</span>
+                        <span class="pred-val" id="pred-stress">—</span>
+                        <div class="pred-bar"><div class="pred-bar-fill" id="stress-bar"></div></div>
+                    </div>
+                    <div class="pred-item">
+                        <span class="pred-name">Sleep Quality</span>
+                        <span class="pred-val" id="pred-sleep">—</span>
+                        <div class="pred-bar"><div class="pred-bar-fill sleep-bar" id="sleep-bar"></div></div>
+                    </div>
+                    <div class="pred-item">
+                        <span class="pred-name">Screen Time</span>
+                        <span class="pred-val" id="pred-screen">—</span>
+                        <div class="pred-bar"><div class="pred-bar-fill screen-bar" id="screen-bar"></div></div>
+                    </div>
+                    <div class="pred-item">
+                        <span class="pred-name">Sleep/Stress Ratio</span>
+                        <span class="pred-val" id="pred-ratio">—</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Card: Anxiety Chart -->
+            <section class="card card-chart" id="card-chart">
+                <div class="card-header">
+                    <span class="card-label">Anxiety Timeline</span>
+                    <span class="card-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M232,208a8,8,0,0,1-8,8H32a8,8,0,0,1-8-8V48a8,8,0,0,1,16,0v94.37L90.73,98a8,8,0,0,1,10.07-.38l58.81,44.11L218.73,90a8,8,0,1,1,10.54,12l-64,56a8,8,0,0,1-10.07.38L96.39,114.29,40,163.63V200H224A8,8,0,0,1,232,208Z"/></svg></span>
+                </div>
+                <div class="chart-wrap">
+                    <canvas id="hr-chart"></canvas>
+                </div>
+            </section>
+
+            <!-- Card: Wellness Tips -->
+            <section class="card card-wellness" id="card-wellness">
+                <div class="card-header">
+                    <span class="card-label">Wellness Actions</span>
+                    <span class="card-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M223.45,40.07a8,8,0,0,0-7.52-7.52C139.8,28.08,78.82,51,52.82,94a87.09,87.09,0,0,0-12.76,49c.57,15.92,5.21,32,13.79,47.85l-19.51,19.5a8,8,0,0,0,11.32,11.32l19.5-19.51C81,210.73,97.09,215.37,113,215.94q1.67.06,3.33.06A86.93,86.93,0,0,0,162,203.18C205,177.18,227.93,116.21,223.45,40.07ZM153.75,189.5c-22.75,13.78-49.68,14-76.71.77l88.63-88.62a8,8,0,0,0-11.32-11.32L65.73,179c-13.19-27-13-54,.77-76.71,22.09-36.47,74.6-56.44,141.31-54.06C210.2,114.89,190.22,167.41,153.75,189.5Z"/></svg></span>
+                </div>
+                <div class="wellness-content" id="wellness-content">
+                    <div class="tip-line">Adjust metrics or start a live stream to get personalized recommendations.</div>
+                </div>
+            </section>
+
+            <!-- Card: SDG Badge -->
+            <section class="card card-sdg" id="card-sdg">
+                <div class="sdg-inner">
+                    <span class="sdg-number">03</span>
+                    <span class="sdg-text">Good Health<br>&amp; Well-being</span>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script type="module" src="js/api.js?v=9"></script>
+    <script type="module" src="js/charts.js?v=9"></script>
+    <script type="module" src="js/mascot.js?v=9"></script>
+    <script type="module" src="js/animations.js?v=9"></script>
+    <script type="module" src="js/three-scene.js?v=9"></script>
+    <script type="module" src="js/app.js?v=9"></script>
+</body>
+</html>

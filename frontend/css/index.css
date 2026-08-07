@@ -1,0 +1,1014 @@
+/* Dashboard — built on frontend/css/tokens.css.
+   Phase 5 rebuilt the shell: header, card chrome, sliders, predictions
+   panel, chart colors, reduced-motion / simulated-data affordances.
+   Phase 6 rebuilt the organ crew: faceless SVGs driven by --mood, health
+   rings + hover-only status labels, and removed the confetti celebration.
+
+   The buddy companion and breathing guide are intentionally left
+   untouched here — that's Phase 7. Those rules keep using the OLD
+   variable names below, aliased to sane equivalents in the new token
+   system, so nothing regresses before their own pass. */
+:root {
+    --bg: var(--void);
+    --surface: var(--deep);
+    --surface-2: var(--slate);
+    --violet: var(--mood-neutral);
+    --violet-soft: #a29bfe;
+    --coral: var(--mood-high);
+    --coral-soft: #ffb8b8;
+    --mint: var(--mood-calm);
+    --mint-soft: #81ecec;
+    --pink: #fd79a8;
+    --yellow: var(--mood-elevated);
+    --text: var(--mist);
+    --text-muted: var(--dim);
+    --text-dim: var(--faint);
+    --radius: var(--radius-lg);
+    --shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+    --font-head: var(--font-display);
+    --font-body: var(--font-display);
+    --atmos-hue: 158; /* calm mint hue — matches --mood-calm until mascot.js sets it live */
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 15px; }
+
+body {
+    background: var(--void);
+    color: var(--mist);
+    font-family: var(--font-display);
+    min-height: 100vh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    transition: background 1.5s ease;
+}
+
+/* Ambient atmosphere background — driven by mascot.js updateAtmosphere() */
+body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+        radial-gradient(circle at 20% 20%, hsla(var(--atmos-hue), 60%, 50%, 0.06) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, hsla(calc(var(--atmos-hue) + 60), 60%, 50%, 0.04) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+    transition: background 1.5s ease;
+}
+
+#app {
+    position: relative;
+    z-index: 1;
+    isolation: isolate;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 1.5rem;
+}
+
+/* ============ HEADER ============ */
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 0;
+    margin-bottom: 1.5rem;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+}
+
+.brand-icon svg { display: block; }
+
+.brand-name {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--mist);
+    letter-spacing: -0.02em;
+}
+
+.brand-tag {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--faint);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+}
+
+/* Plain "back to home" / secondary link button — was previously unstyled
+   (relied on a .nav-cta class that only exists in landing.css, which this
+   page never loads). */
+.btn-ghost {
+    font-family: var(--font-display);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--dim);
+    text-decoration: none;
+    border: 1px solid var(--line-strong);
+    padding: 0.5rem 1rem;
+    border-radius: 10px;
+    transition: color var(--dur-base) var(--ease-standard), border-color var(--dur-base) var(--ease-standard);
+}
+
+.btn-ghost:hover {
+    color: var(--mist);
+    border-color: var(--dim);
+}
+
+/* Small icon-only toggle buttons (reduced motion, etc.) */
+.btn-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: transparent;
+    border: 1px solid var(--line-strong);
+    color: var(--dim);
+    cursor: pointer;
+    transition: color var(--dur-base) var(--ease-standard), border-color var(--dur-base) var(--ease-standard);
+}
+
+.btn-icon svg { width: 16px; height: 16px; }
+
+.btn-icon:hover { color: var(--mist); border-color: var(--dim); }
+
+.btn-icon.active {
+    color: var(--mood);
+    border-color: color-mix(in srgb, var(--mood) 45%, transparent);
+    background: color-mix(in srgb, var(--mood) 10%, transparent);
+    transition: color var(--dur-slow) var(--ease-standard), border-color var(--dur-slow) var(--ease-standard), background var(--dur-slow) var(--ease-standard);
+}
+
+.status-pill {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--mood);
+    background: color-mix(in srgb, var(--mood) 12%, transparent);
+    padding: 0.4rem 1rem;
+    border-radius: 100px;
+    border: 1px solid color-mix(in srgb, var(--mood) 28%, transparent);
+    transition: color var(--dur-slow) var(--ease-standard), background var(--dur-slow) var(--ease-standard), border-color var(--dur-slow) var(--ease-standard);
+}
+
+.status-dot {
+    width: 6px;
+    height: 6px;
+    background: var(--mood);
+    border-radius: 50%;
+    animation: pulse-dot 2s ease infinite;
+    transition: background var(--dur-slow) var(--ease-standard);
+}
+
+@keyframes pulse-dot {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 color-mix(in srgb, var(--mood) 40%, transparent); }
+    50% { opacity: 0.6; box-shadow: 0 0 0 6px transparent; }
+}
+
+/* Shown only while /stream is active — this is synthetic demo data, say so */
+.sim-badge {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    color: var(--dim); /* a real disclosure, not decoration — needs to actually be legible */
+    border: 1px solid var(--line-strong);
+    padding: 0.4rem 0.8rem;
+    border-radius: 100px;
+}
+
+.sim-badge::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--faint);
+}
+
+.sim-badge.visible { display: flex; }
+
+/* The trained model failed to load and predictions are a rough fallback
+   heuristic — this should never blend in as routine chrome. */
+.sim-badge-alert {
+    color: var(--mood-high);
+    border-color: color-mix(in srgb, var(--mood-high) 40%, transparent);
+}
+
+.sim-badge-alert::before {
+    background: var(--mood-high);
+}
+
+.btn-stream {
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--mist);
+    background: transparent;
+    border: 1px solid var(--line-strong);
+    padding: 0.5rem 1.2rem;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: border-color var(--dur-base) var(--ease-standard), background var(--dur-base) var(--ease-standard), color var(--dur-base) var(--ease-standard);
+}
+
+.btn-stream:hover {
+    border-color: var(--dim);
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.btn-stream.active {
+    color: var(--mood-high);
+    border-color: color-mix(in srgb, var(--mood-high) 40%, transparent);
+    background: color-mix(in srgb, var(--mood-high) 10%, transparent);
+}
+
+/* ============ BENTO GRID (layout only — unchanged) ============ */
+.bento {
+    display: grid;
+    grid-template-columns: 280px 1fr 300px;
+    grid-template-rows: auto 1fr auto;
+    gap: 1rem;
+    min-height: calc(100vh - 120px);
+}
+
+/* ============ CARDS ============ */
+.card {
+    background: var(--deep);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--line);
+    overflow: hidden;
+    opacity: 1; /* Fallback if JS fails */
+    isolation: isolate;
+    transition: border-color var(--dur-base) var(--ease-standard);
+}
+
+.card:hover {
+    border-color: var(--line-strong);
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.2rem 1.4rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.card-label {
+    font-family: var(--font-display);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--dim);
+    letter-spacing: 0.02em;
+}
+
+.card-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--faint);
+}
+
+.card-icon svg { width: 16px; height: 16px; }
+
+/* -- Vitals Card -- */
+.card-vitals {
+    grid-column: 1;
+    grid-row: 1 / 3;
+}
+
+.vitals-stack {
+    padding: 0.5rem 0;
+}
+
+.vital-row {
+    padding: 1rem 1.4rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.vital-row:last-child { border-bottom: none; }
+
+.vital-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 0.75rem;
+}
+
+.vital-name {
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    color: var(--dim);
+    font-weight: 500;
+}
+
+.vital-value {
+    font-family: var(--font-mono);
+    font-size: 1.3rem;
+    font-weight: 500;
+    color: var(--mist);
+}
+
+.vital-value small {
+    font-size: 0.65rem;
+    color: var(--faint);
+    margin-left: 2px;
+}
+
+/* Advanced Metrics */
+.advanced-metrics {
+    margin-top: 0.5rem;
+    border-top: 1px solid var(--line);
+    padding-top: 0.5rem;
+}
+
+.advanced-metrics summary {
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    color: var(--mood);
+    cursor: pointer;
+    padding: 0.5rem 1.4rem;
+    list-style: none;
+    user-select: none;
+    transition: color var(--dur-base) var(--ease-standard);
+}
+
+.advanced-metrics summary:hover {
+    color: var(--mist);
+}
+
+.advanced-metrics summary::-webkit-details-marker {
+    display: none;
+}
+
+.advanced-metrics summary::before {
+    content: '\25B8 ';
+    font-size: 0.7rem;
+    display: inline-block;
+    transition: transform var(--dur-base) var(--ease-standard);
+}
+
+.advanced-metrics[open] summary::before {
+    transform: rotate(90deg);
+}
+
+.advanced-stack {
+    max-height: 250px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+/* Custom sliders — one accent (the shared mood color), not three
+   unrelated brand colors picked round-robin with no meaning. */
+.slider {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: var(--slate);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+}
+
+.slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--mood);
+    border: 3px solid var(--deep);
+    cursor: pointer;
+    transition: transform var(--dur-fast) var(--ease-standard), background var(--dur-slow) var(--ease-standard);
+}
+
+.slider::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+}
+
+.slider::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--mood);
+    border: 3px solid var(--deep);
+    cursor: pointer;
+    transition: transform var(--dur-fast) var(--ease-standard), background var(--dur-slow) var(--ease-standard);
+}
+
+.slider::-moz-range-thumb:hover {
+    transform: scale(1.2);
+}
+
+/* ============ MASCOT CARD / ORGAN CREW ============
+   Unchanged in Phase 5 — see REDESIGN_PLAN.md Phase 6. Uses the legacy
+   var() aliases defined at the top of this file. */
+.card-mascot {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    position: relative;
+    background: radial-gradient(ellipse at 50% 60%, rgba(108, 92, 231, 0.08), var(--surface));
+    min-height: 480px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 1.5s ease;
+}
+
+#three-container {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    opacity: 0.22;
+    pointer-events: none;
+}
+
+.mascot-layer {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 1rem;
+}
+
+/* Wellness Score */
+.wellness-score-wrap {
+    position: relative;
+    width: 100px;
+    height: 100px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0.5rem;
+}
+
+.score-ring {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+#score-ring-fill {
+    transition: stroke-dashoffset 1s cubic-bezier(0.34, 1.56, 0.64, 1), stroke 0.8s ease;
+}
+
+.score-number {
+    font-family: var(--font-head);
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text);
+    z-index: 1;
+}
+
+.score-label {
+    position: absolute;
+    bottom: 4px;
+    font-family: var(--font-mono);
+    font-size: 0.55rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+}
+
+/* Neural Connections */
+.neural-svg {
+    position: absolute;
+    width: 100%;
+    height: 70%;
+    top: 18%;
+    left: 0;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.neural-path {
+    fill: none;
+    stroke: rgba(0, 206, 201, 0.15);
+    stroke-width: 2;
+    stroke-dasharray: 8 6;
+    transition: stroke 1s ease;
+}
+
+.neural-particle {
+    opacity: 0.7;
+    transition: fill 1s ease;
+}
+
+/* Organ body fills — one shared accent across the whole crew, driven by
+   the --mood custom property set in app.js's applyMood(). Each organ's
+   <radialGradient> just has two <stop class="grad-stop-a/-b">, no per-organ
+   color or JS-set stop-color. */
+.grad-stop-a {
+    stop-color: var(--mood);
+    transition: stop-color 0.6s var(--ease-standard, ease);
+}
+
+.grad-stop-b {
+    stop-color: color-mix(in srgb, var(--mood) 55%, #08111a);
+    transition: stop-color 0.6s var(--ease-standard, ease);
+}
+
+/* Organ Crew Layout */
+.organ-crew {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: auto auto;
+    gap: 0.4rem;
+    width: 100%;
+    max-width: 420px;
+    justify-items: center;
+    align-items: center;
+    position: relative;
+    z-index: 2;
+}
+
+.organ {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    transition: transform 0.3s ease;
+}
+
+.organ:hover,
+.organ:focus-visible {
+    transform: scale(1.08);
+}
+
+.organ:hover .organ-speech,
+.organ:focus-visible .organ-speech {
+    opacity: 1;
+    transform: translateY(-5px);
+}
+
+.organ-svg {
+    width: 80px;
+    height: auto;
+    filter: drop-shadow(0 4px 12px rgba(0,0,0,0.3));
+    transition: filter 0.5s ease;
+}
+
+/* Brain is larger and spans center top */
+.organ-brain {
+    grid-column: 2;
+    grid-row: 1;
+}
+
+.organ-brain .organ-svg {
+    width: 110px;
+}
+
+.organ-heart {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.organ-lungs {
+    grid-column: 3;
+    grid-row: 1;
+}
+
+.organ-eye {
+    grid-column: 1;
+    grid-row: 2;
+}
+
+.organ-stomach {
+    grid-column: 3;
+    grid-row: 2;
+}
+
+/* Organ Labels */
+.organ-label {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 2px;
+}
+
+/* Status label — appears on hover only (see .organ:hover above). One
+   clinical word (Optimal/Stable/Elevated/Strained), not a joke. */
+.organ-speech {
+    position: absolute;
+    top: -28px;
+    left: 50%;
+    transform: translateX(-50%) translateY(0);
+    background: var(--slate);
+    color: var(--dim);
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 4px 10px;
+    border-radius: 100px;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity var(--dur-base) var(--ease-standard), transform var(--dur-base) var(--ease-standard);
+    pointer-events: none;
+    border: 1px solid var(--line-strong);
+    z-index: 10;
+}
+
+/* Health Rings */
+.health-ring-wrap {
+    position: absolute;
+    inset: -8px;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.health-ring {
+    width: 100%;
+    height: 100%;
+}
+
+.health-ring-fill {
+    transition: stroke-dashoffset 0.8s ease, stroke 0.8s ease;
+}
+
+/* Organ-specific animations */
+.heart-body {
+    transform-origin: center;
+}
+
+.eye-eyelid {
+    fill: var(--deep);
+    transition: d 0.6s ease;
+}
+
+.lung-left, .lung-right {
+    transform-origin: center;
+}
+
+.eye-veins {
+    transition: opacity 0.5s ease;
+}
+
+.brain-glow {
+    transition: opacity 0.5s ease;
+}
+
+/* Mood Text */
+.mascot-mood-text {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 0.9rem;
+    color: var(--dim);
+    text-align: center;
+    padding: 0.5rem 1rem;
+    background: rgba(255,255,255,0.03);
+    border-radius: 100px;
+    border: 1px solid var(--line);
+    margin-top: 0.5rem;
+    max-width: 350px;
+    transition: opacity var(--dur-base) var(--ease-standard), transform var(--dur-base) var(--ease-standard);
+}
+
+/* ============ BREATHING GUIDE (unchanged in Phase 5) ============ */
+.breathing-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 15, 26, 0.92);
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(8px);
+}
+
+.breathing-overlay.active {
+    display: flex;
+}
+
+.breathing-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2rem;
+}
+
+.breathing-circle {
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0, 206, 201, 0.3), rgba(108, 92, 231, 0.1));
+    border: 3px solid rgba(0, 206, 201, 0.4);
+    animation: breathe 19s ease-in-out infinite;
+}
+
+@keyframes breathe {
+    0%, 100% { transform: scale(0.6); border-color: rgba(0, 206, 201, 0.4); }
+    21% { transform: scale(1.0); border-color: rgba(108, 92, 231, 0.6); }  /* 4s inhale */
+    58% { transform: scale(1.0); border-color: rgba(253, 121, 168, 0.4); } /* 7s hold */
+    100% { transform: scale(0.6); border-color: rgba(0, 206, 201, 0.4); }  /* 8s exhale */
+}
+
+.breathing-text {
+    font-family: var(--font-head);
+    font-size: 1.4rem;
+    color: var(--text);
+    text-align: center;
+}
+
+.breathing-dismiss {
+    font-family: var(--font-head);
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    padding: 0.6rem 1.5rem;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.breathing-dismiss:hover {
+    background: rgba(255,255,255,0.1);
+    color: var(--text);
+}
+
+/* ============ PREDICTIONS CARD ============ */
+.card-predictions {
+    grid-column: 3;
+    grid-row: 1 / 3;
+}
+
+.pred-stack {
+    padding: 0.8rem 1.4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+}
+
+.pred-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.pred-name {
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    color: var(--dim);
+    flex: 1;
+}
+
+.pred-val {
+    font-family: var(--font-mono);
+    font-size: 1.4rem;
+    font-weight: 500;
+    color: var(--mist);
+    min-width: 60px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.pred-stress .pred-val {
+    color: var(--mood);
+    font-size: 1.6rem;
+    transition: color var(--dur-slow) var(--ease-standard);
+}
+
+.pred-bar {
+    width: 100%;
+    height: 4px;
+    background: var(--slate);
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.pred-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--mood);
+    border-radius: 2px;
+    transition: width 0.6s var(--ease-standard), background var(--dur-slow) var(--ease-standard);
+}
+
+.sleep-bar {
+    background: var(--mood-neutral);
+}
+
+.screen-bar {
+    background: var(--mood-elevated);
+}
+
+/* -- Chart Card -- */
+.card-chart {
+    grid-column: 1 / 3;
+    grid-row: 3;
+}
+
+.chart-wrap {
+    padding: 1rem 1.4rem;
+    height: 160px;
+}
+
+#hr-chart {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+/* -- Wellness Card -- */
+.card-wellness {
+    grid-column: 3;
+    grid-row: 3;
+}
+
+.wellness-content {
+    padding: 1.2rem 1.4rem;
+    font-family: var(--font-display);
+    font-size: 0.85rem;
+    line-height: 1.7;
+    color: var(--dim);
+}
+
+.tip-line {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--line);
+    animation: fadeSlideIn 0.4s ease forwards;
+}
+
+.tip-line:last-child { border-bottom: none; }
+
+/* Semantic good/warn/bad — deliberately separate from the single --mood
+   accent above, since several tips with different severities can show
+   at once. */
+.tip-good { color: var(--mood-calm); }
+.tip-warn { color: var(--mood-elevated); }
+.tip-bad { color: var(--mood-high); }
+
+@keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateX(-8px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+/* -- SDG Badge Card (currently unused / display:none) -- */
+.card-sdg {
+    grid-column: 1;
+    grid-row: 3;
+    display: none;
+}
+
+.sdg-inner {
+    padding: 1.4rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.sdg-number {
+    font-family: var(--font-head);
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--mint);
+    opacity: 0.4;
+}
+
+.sdg-text {
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    line-height: 1.4;
+}
+
+/* ============ COMPANION ============
+   A quiet presence, not a character — see REDESIGN_PLAN.md §3.3. Lives
+   at a fixed home position (this rule), only moves via JS transform
+   when mascot.js's buddyInteractWithSlider/buddyNudgeScore give it
+   something to do. No permanent cursor-chase. */
+.buddy {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    width: 56px;
+    height: 56px;
+    z-index: 1000;
+    cursor: default;
+}
+
+/* Hidden entirely via the header's "Hide companion" toggle */
+html.buddy-hidden .buddy {
+    display: none;
+}
+
+.buddy-orb {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    position: relative;
+    animation: buddy-breathe 4.5s ease-in-out infinite;
+}
+
+.buddy-orb::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--mood) 82%, white), var(--mood) 65%, transparent);
+    transition: background var(--dur-slow) var(--ease-standard);
+}
+
+.buddy-orb::after {
+    content: '';
+    position: absolute;
+    inset: -7px;
+    border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--mood) 35%, transparent);
+    transition: border-color var(--dur-slow) var(--ease-standard);
+}
+
+@keyframes buddy-breathe {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+}
+
+/* Status line, not a joke — mono, quiet, left-accent border matching
+   presenter.html's .caption.buddyline pattern. */
+.buddy-speech {
+    position: absolute;
+    right: calc(100% + 14px);
+    top: 50%;
+    transform: translateY(-50%) translateX(4px);
+    background: var(--slate);
+    color: var(--mist);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.01em;
+    padding: 0.45rem 0.7rem;
+    border-left: 2px solid var(--mood);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity var(--dur-base) var(--ease-standard), transform var(--dur-base) var(--ease-standard), border-color var(--dur-slow) var(--ease-standard);
+    pointer-events: none;
+}
+
+.buddy-speech.visible,
+.buddy:hover .buddy-speech {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+}
+
+/* ============ SCROLLBAR ============ */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--slate); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--mood); }
+
+/* ============ RESPONSIVE (layout only — unchanged) ============ */
+@media (max-width: 1100px) {
+    .bento {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto;
+    }
+    .card-vitals { grid-column: 1; grid-row: 1; }
+    .card-mascot { grid-column: 2; grid-row: 1; }
+    .card-predictions { grid-column: 1 / 3; grid-row: 2; }
+    .card-chart { grid-column: 1 / 3; grid-row: 3; }
+    .card-wellness { grid-column: 1 / 3; grid-row: 4; }
+}
+
+@media (max-width: 700px) {
+    .bento {
+        grid-template-columns: 1fr;
+    }
+    .card-vitals,
+    .card-mascot,
+    .card-predictions,
+    .card-chart,
+    .card-wellness { grid-column: 1; }
+
+    .header { flex-direction: column; gap: 1rem; align-items: flex-start; }
+
+    .organ-crew {
+        grid-template-columns: 1fr 1fr;
+    }
+    .organ-brain { grid-column: 1 / 3; }
+}
