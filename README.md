@@ -1,57 +1,108 @@
-# Neuro-Pulse
+# Neo-Pulse 🧠⚡
 
-AI-driven student stress monitoring: 15 psychological/academic metrics go through a scaler → PCA → SVM pipeline and come back as a stress classification, visualized as a dashboard of reactive "organ" mascots and a companion character.
+Neo-Pulse is an advanced, AI-powered mental health and psychological profiling dashboard. It features a sleek, Awwwards-inspired "bento grid" interface, a 3D neural network visualization, and a real-time interactive "Buddy" mascot that reacts to your inputs. 
 
-A full audit of current issues and a phased redesign plan (visual system + technical fixes) lives in **[REDESIGN_PLAN.md](REDESIGN_PLAN.md)**.
+Under the hood, it uses a Support Vector Machine (SVM) pipeline trained on 15 psychological and academic metrics to predict stress levels, sleep deprivation, and screen time impact.
 
-## Structure
+![Neo-Pulse Dashboard Concept](frontend/assets/logo.png) *(Note: add your logo image here)*
 
-```
-backend/            FastAPI app (backend/main.py) — /predict, /stream, /health
-frontend/            Static multi-page site source — index, dashboard, science, presenter
-frontend/partials/   Shared HTML fragments (e.g. nav.html) — build-time only, not served directly
-dist/                Built frontend (generated — gitignored). This is what the backend actually serves.
-tools/build.js        The build step. No dependencies. See "Frontend build" below.
-neuro_pulse_*.pkl    Canonical trained model files (scaler, PCA, SVM) — loaded by backend/main.py
-archive/             Old training notebooks + a superseded, unused model — kept for reference only
-tools/visual-check/  Ad-hoc Playwright/Node scripts used for visual QA during development
-```
+---
 
-## Running it
+## ✨ Key Features
 
-**Requirements**: Python **3.13**. Python 3.14 does not yet have prebuilt wheels for `scikit-learn`/`numpy` at the pinned versions below — installing on 3.14 will fail trying to build them from source. Use 3.13 until that changes.
+- **Predictive AI Modeling:** Uses a trained `scikit-learn` SVM model and PCA dimensionality reduction to analyze 15 distinct psychological inputs (e.g., Anxiety, Self Esteem, Academic Pressure, Social Support).
+- **Interactive Mascot (Pulse):** A fully animated, responsive SVG companion that reacts to your stress levels and "nudges" UI elements.
+- **3D Neural Background:** A responsive `Three.js` background that dynamically changes its pulse speed and color based on your anxiety and stress metrics.
+- **Live Stream Mode:** A Server-Sent Events (SSE) endpoint that simulates live, wearable biometric data streaming directly into the dashboard.
+- **Premium UI/UX:** Built with a modern, glassmorphic "bento box" CSS grid, micro-animations via `anime.js`, and strict responsive design.
 
+---
+
+## 🛠️ Technology Stack
+
+**Frontend:**
+- HTML5 / Vanilla CSS (CSS Grid, Flexbox, Custom Variables)
+- Vanilla JavaScript (ES6 Modules)
+- [Three.js](https://threejs.org/) (WebGL Neural Network Background)
+- [Anime.js](https://animejs.com/) (Complex staggered animations and SVG morphing)
+
+**Backend:**
+- [Python 3.10+](https://www.python.org/)
+- [FastAPI](https://fastapi.tiangolo.com/) (High-performance async API and static file serving)
+- [Scikit-learn](https://scikit-learn.org/) & [Pandas](https://pandas.pydata.org/) (Machine Learning inference)
+- [Uvicorn](https://www.uvicorn.org/) (ASGI Server)
+
+---
+
+## 🚀 Running Locally
+
+To run the project on your own machine, follow these steps:
+
+### 1. Clone the repository
 ```bash
-py -3.13 -m venv .venv
-.venv/Scripts/python.exe -m pip install -r backend/requirements.txt
+git clone https://github.com/your-username/-NEO-PULSE.git
+cd -NEO-PULSE
+```
+
+### 2. Install Python Dependencies
+Make sure you have Python installed, then run:
+```bash
+pip install -r requirements.txt
+```
+
+### 3. Build the Frontend
+If you have Node.js installed, run the build script to compile the HTML partials:
+```bash
 node tools/build.js
-.venv/Scripts/python.exe -m uvicorn backend.main:app --reload
 ```
 
-### Frontend build
-
-`frontend/` is the source you edit. Pages that share the nav (`index.html`, `science.html`) reference it with `<!-- @include nav -->`, resolved against `frontend/partials/nav.html` at build time — that's what `tools/build.js` does, copying everything into `dist/`, which is what the backend actually serves.
-
+### 4. Start the Server
+Run the FastAPI backend using Uvicorn:
 ```bash
-node tools/build.js          # one-off build
-node tools/build.js --watch  # rebuild automatically on every save, while you're actively editing frontend/
+uvicorn backend.main:app --reload
 ```
 
-(`npm run build` / `npm run watch` work the same way — `package.json` just wraps the same script.)
+### 5. View the App
+Open your browser and navigate to:
+👉 **[http://127.0.0.1:8000/dashboard.html](http://127.0.0.1:8000/dashboard.html)**
 
-If `dist/` doesn't exist yet, the backend falls back to serving `frontend/` directly with a `[WARN]` in its log — good enough to poke around, but `<!-- @include -->` markers won't be resolved, so run the build at least once.
+---
 
-Once it's running, open:
+## 🌍 Deployment (Render)
 
-- `http://127.0.0.1:8000/` — landing page
-- `http://127.0.0.1:8000/dashboard.html` — the app
-- `http://127.0.0.1:8000/science.html` — how the model works
-- `http://127.0.0.1:8000/presenter.html` — interactive explainer
+This project is configured for seamless deployment on **Render.com**.
 
-## Models
+1. Create a new **Web Service** on Render and connect this GitHub repository.
+2. Set the **Build Command** to:
+   ```bash
+   node tools/build.js && pip install -r requirements.txt
+   ```
+3. Set the **Start Command** to:
+   ```bash
+   uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+   ```
+4. Deploy! Your app will automatically serve the frontend and the AI backend from the same URL.
 
-Only three files are canonical and actually loaded (`backend/main.py`): `neuro_pulse_scaler.pkl`, `neuro_pulse_pca.pkl`, `neuro_pulse_svm_model.pkl`. `archive/models/multi_objective_model.joblib` is from an earlier training pass and is not used anywhere — kept only for reference.
+---
 
-## Live data
+## 📂 Project Structure
 
-The dashboard's "Live Stream" button hits `/stream` (Server-Sent Events), which **fabricates random synthetic vitals** every 2 seconds for demo purposes — it is not real wearable telemetry.
+```
+NEO-PULSE/
+├── backend/
+│   ├── model/               # Pickled SVM models and scalers
+│   ├── main.py              # FastAPI server, endpoints, and ML inference
+├── frontend/
+│   ├── css/                 # Stylesheets (index.css, landing.css)
+│   ├── js/                  # Modular JavaScript (app.js, mascot.js, three-scene.js)
+│   ├── index.html           # Landing page
+│   ├── dashboard.html       # Main interactive app
+│   ├── science.html         # Technical breakdown of the models
+├── tools/
+│   └── build.js             # Node script to compile HTML partials
+├── requirements.txt         # Python dependencies
+└── README.md                # Project documentation
+```
+
+---
+*Built with ❤️ for the future of mental health technology.*
