@@ -1,0 +1,281 @@
+/* Landing page — built on frontend/css/tokens.css. No local color/font
+   tokens here anymore; see REDESIGN_PLAN.md §2 for the system this follows. */
+
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: var(--void);
+    color: var(--mist);
+    font-family: var(--font-display);
+    overflow-x: hidden;
+    line-height: 1.6;
+}
+
+/* Three.js Background Container */
+#three-container {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    opacity: 0.35;
+    pointer-events: none;
+}
+
+/* Hybrid Architecture: Static structural layout layered over dynamic canvas */
+.site-wrapper {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Navigation */
+nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem 5%;
+    backdrop-filter: blur(12px);
+    background: rgba(8, 17, 26, 0.72);
+    border-bottom: 1px solid var(--line);
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    font-family: var(--font-display);
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: inherit;
+    text-decoration: none;
+}
+
+.logo-circle {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1.5px solid var(--line-strong);
+    position: relative;
+}
+
+.logo-circle::after {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 8px;
+    height: 8px;
+    background: var(--mood);
+    border-radius: 50%;
+    transition: background var(--dur-slow) var(--ease-standard);
+}
+
+.nav-links {
+    display: flex;
+    gap: 2rem;
+}
+
+.nav-links a {
+    color: var(--dim);
+    text-decoration: none;
+    font-size: 0.92rem;
+    font-weight: 500;
+    transition: color var(--dur-base) var(--ease-standard);
+}
+
+.nav-links a:hover {
+    color: var(--mist);
+}
+
+.nav-cta {
+    background: transparent;
+    color: var(--mist);
+    border: 1px solid var(--line-strong);
+    padding: 0.55rem 1.3rem;
+    border-radius: 10px;
+    font-family: var(--font-display);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color var(--dur-base) var(--ease-standard), background var(--dur-base) var(--ease-standard);
+}
+
+.nav-cta:hover {
+    border-color: var(--dim);
+    background: rgba(255, 255, 255, 0.03);
+}
+
+/* Hero Section */
+.hero {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 7rem 5% 4rem;
+    max-width: 860px;
+    margin: 0 auto;
+}
+
+.hero-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-bottom: 2rem;
+}
+
+.hero-eyebrow::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--mood);
+    box-shadow: 0 0 8px var(--mood);
+    transition: background var(--dur-slow) var(--ease-standard);
+}
+
+.hero h1 {
+    font-size: var(--text-hero);
+    line-height: 1.1;
+    margin-bottom: 1.75rem;
+    text-wrap: balance;
+}
+
+.hero h1 .line-display {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -0.02em;
+}
+
+.hero h1 .line-serif {
+    display: block;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 400;
+    color: var(--mood);
+    transition: color var(--dur-slow) var(--ease-standard);
+}
+
+.hero p {
+    font-size: 1.1rem;
+    color: var(--dim);
+    max-width: 640px;
+    line-height: 1.7;
+    margin-bottom: 2.5rem;
+}
+
+.cta-group {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    justify-content: center;
+}
+
+.btn-primary {
+    background: var(--mood);
+    color: var(--void);
+    padding: 0.9rem 2rem;
+    border-radius: 10px;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: filter var(--dur-base) var(--ease-standard), transform var(--dur-base) var(--ease-standard), background var(--dur-slow) var(--ease-standard);
+}
+
+.btn-primary:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+}
+
+.btn-secondary {
+    color: var(--dim);
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    font-weight: 500;
+    text-decoration: none;
+    padding-bottom: 2px;
+    border-bottom: 1px solid transparent;
+    transition: color var(--dur-base) var(--ease-standard), border-color var(--dur-base) var(--ease-standard);
+}
+
+.btn-secondary:hover {
+    color: var(--mist);
+    border-bottom-color: var(--line-strong);
+}
+
+/* Feature cards — flat surfaces, hairline borders, no glass/glow */
+.features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+    padding: 3rem 5% 7rem;
+    max-width: 1160px;
+    margin: 0 auto;
+    width: 100%;
+}
+
+.feature-card {
+    background: var(--deep);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 2.25rem;
+    transition: transform var(--dur-base) var(--ease-standard), border-color var(--dur-base) var(--ease-standard);
+}
+
+.feature-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--line-strong);
+}
+
+.feature-icon {
+    width: 44px;
+    height: 44px;
+    background: var(--slate);
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--mood);
+    margin-bottom: 1.5rem;
+    border: 1px solid var(--line);
+    transition: color var(--dur-slow) var(--ease-standard);
+}
+
+.feature-icon svg {
+    width: 22px;
+    height: 22px;
+}
+
+.feature-card h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.2rem;
+    color: var(--mist);
+    margin-bottom: 0.75rem;
+}
+
+.feature-card p {
+    color: var(--dim);
+    font-size: 0.92rem;
+    line-height: 1.65;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .nav-links { display: none; }
+    .cta-group { flex-direction: column; gap: 1.25rem; }
+}
