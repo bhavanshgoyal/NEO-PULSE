@@ -1,3 +1,5 @@
+﻿![You vs You](frontend/assets/you_vs_you.jpg)
+
 ```ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ
 ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ
 ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ
@@ -49,7 +51,7 @@ ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ
 ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ
 ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ
 ```
-# Neo-Pulse 🧠⚡
+# Neo-Pulse ðŸ§ âš¡
 
 Neo-Pulse is an advanced, AI-powered mental health and psychological profiling dashboard. It features a sleek, Awwwards-inspired "bento grid" interface, a 3D neural network visualization, and a real-time interactive "Buddy" mascot that reacts to your inputs. 
 
@@ -59,7 +61,7 @@ Under the hood, it uses a Support Vector Machine (SVM) pipeline trained on 15 ps
 
 ---
 
-## ✨ Key Features
+## âœ¨ Key Features
 
 - **Predictive AI Modeling:** Uses a trained `scikit-learn` SVM model and PCA dimensionality reduction to analyze 15 distinct psychological inputs (e.g., Anxiety, Self Esteem, Academic Pressure, Social Support).
 - **Interactive Mascot (Pulse):** A fully animated, responsive SVG companion that reacts to your stress levels and "nudges" UI elements.
@@ -69,7 +71,7 @@ Under the hood, it uses a Support Vector Machine (SVM) pipeline trained on 15 ps
 
 ---
 
-## 🛠️ Technology Stack
+## ðŸ› ï¸ Technology Stack
 
 **Frontend:**
 - HTML5 / Vanilla CSS (CSS Grid, Flexbox, Custom Variables)
@@ -85,7 +87,7 @@ Under the hood, it uses a Support Vector Machine (SVM) pipeline trained on 15 ps
 
 ---
 
-## 🚀 Running Locally
+## ðŸš€ Running Locally
 
 To run the project on your own machine, follow these steps:
 
@@ -115,11 +117,11 @@ uvicorn backend.main:app --reload
 
 ### 5. View the App
 Open your browser and navigate to:
-👉 **[http://127.0.0.1:8000/dashboard.html](http://127.0.0.1:8000/dashboard.html)**
+ðŸ‘‰ **[http://127.0.0.1:8000/dashboard.html](http://127.0.0.1:8000/dashboard.html)**
 
 ---
 
-## 🌍 Deployment (Render)
+## ðŸŒ Deployment (Render)
 
 This project is configured for seamless deployment on **Render.com**.
 
@@ -136,24 +138,25 @@ This project is configured for seamless deployment on **Render.com**.
 
 ---
 
-## 📂 Project Structure
+## ðŸ“‚ Project Structure
 
 ```
 NEO-PULSE/
-├── backend/
-│   ├── model/               # Pickled SVM models and scalers
-│   ├── main.py              # FastAPI server, endpoints, and ML inference
-├── frontend/
-│   ├── css/                 # Stylesheets (index.css, landing.css)
-│   ├── js/                  # Modular JavaScript (app.js, mascot.js, three-scene.js)
-│   ├── index.html           # Landing page
-│   ├── dashboard.html       # Main interactive app
-│   ├── science.html         # Technical breakdown of the models
-├── tools/
-│   └── build.js             # Node script to compile HTML partials
-├── requirements.txt         # Python dependencies
-└── README.md                # Project documentation
+â”œâ”€â”€ backend/
+â”‚   â”œâ”€â”€ model/               # Pickled SVM models and scalers
+â”‚   â”œâ”€â”€ main.py              # FastAPI server, endpoints, and ML inference
+â”œâ”€â”€ frontend/
+â”‚   â”œâ”€â”€ css/                 # Stylesheets (index.css, landing.css)
+â”‚   â”œâ”€â”€ js/                  # Modular JavaScript (app.js, mascot.js, three-scene.js)
+â”‚   â”œâ”€â”€ index.html           # Landing page
+â”‚   â”œâ”€â”€ dashboard.html       # Main interactive app
+â”‚   â”œâ”€â”€ science.html         # Technical breakdown of the models
+â”œâ”€â”€ tools/
+â”‚   â””â”€â”€ build.js             # Node script to compile HTML partials
+â”œâ”€â”€ requirements.txt         # Python dependencies
+â””â”€â”€ README.md                # Project documentation
 ```
 
 ---
-*Built with ❤️ for the future of mental health technology.*
+*Built with â¤ï¸ for the future of mental health technology.*
+
