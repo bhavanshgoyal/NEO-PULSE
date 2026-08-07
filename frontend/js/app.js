@@ -110,7 +110,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Instant organ face update on every slider tick
         updateOrgansFromVitals(state.vitals);
-        
+
+        // The neural background otherwise only recolors after the debounced
+        // /predict round-trip (~500ms + network) — give it an immediate,
+        // rough estimate from anxiety_level alone so dragging the slider
+        // feels instant, then let the real prediction correct it below.
+        updateParticleColor((state.vitals.anxiety_level / 21) * 2);
+
         // Make buddy fly over and "push" the slider
         buddyInteractWithSlider(e.target, e.target.value);
 

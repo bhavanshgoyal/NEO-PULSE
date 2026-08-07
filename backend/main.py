@@ -3,7 +3,7 @@ import json
 import random
 import os
 import warnings
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -100,10 +100,17 @@ def predict_stress(data: ProfileData):
             'academic_pressure_ratio': data.academic_pressure_ratio
         }])
 
-        # Preprocessing & Prediction Pipeline
-        scaled = scaler.transform(input_df)
-        pca_data = pca.transform(scaled)
-        pred_class = int(svm_model.predict(pca_data)[0])
+        # Preprocessing & Prediction Pipeline. Pydantic's ge=/le= bounds on
+        # ProfileData rule out most bad input, but a defensive wrapper here
+        # means a runtime inference error returns a clean response instead
+        # of a raw 500/worker crash.
+        try:
+            scaled = scaler.transform(input_df)
+            pca_data = pca.transform(scaled)
+            pred_class = int(svm_model.predict(pca_data)[0])
+        except Exception as e:
+            print(f"[ERROR] Inference failed: {e}")
+            raise HTTPException(status_code=503, detail="Prediction pipeline failed to process this input.")
         model_source = "trained"
 
     # Map class (0, 1, 2) to UI stress value (0.2, 1.0, 1.8)
