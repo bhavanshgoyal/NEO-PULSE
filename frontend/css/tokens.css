@@ -1,0 +1,99 @@
+/* ============================================================
+   NEURO-PULSE — SHARED DESIGN TOKENS ("Clinical Calm")
+   Single source of truth for color / type / spacing / motion.
+   Load this BEFORE any page-specific stylesheet.
+   See REDESIGN_PLAN.md §2.2 for the full rationale.
+   ============================================================ */
+
+:root {
+  /* ---- Surfaces (seeded from presenter.html's void/deep/slate scale —
+     these values are canonical, copied exactly from there, not approximated) ---- */
+  --void:   #08111a;   /* page background */
+  --deep:   #0d1b26;   /* raised surface (cards) */
+  --slate:  #16232f;   /* secondary raised surface (nested panels, inputs) */
+  --line:   rgba(255, 255, 255, 0.08);  /* hairline borders — use this, never a solid color */
+  --line-strong: rgba(255, 255, 255, 0.16);
+
+  /* ---- Text ----
+     Contrast on --void: --mist ~13:1, --dim ~5:1 (passes WCAG AA for body
+     text). --faint is intentionally below AA — it's reserved for
+     tertiary micro-labels (mono eyebrows, organ nicknames) that sit next
+     to larger self-explanatory content. Anything that needs to be
+     reliably read on its own (status text, disclosures) should use
+     --dim or --mist instead, never --faint. */
+  --mist:   #c9d8e8;   /* primary text */
+  --dim:    #6f8698;   /* secondary / muted text */
+  --faint:  #5c7387;   /* tertiary / decorative micro-labels only */
+
+  /* ---- The ONE semantic "mood" system — the only color that changes meaning ---- */
+  --mood-calm:     #7bf1c4; /* low stress / healthy */
+  --mood-neutral:  #5fa8ff; /* moderate */
+  --mood-elevated: #ffab6e; /* elevated concern */
+  --mood-high:     #ff6b85; /* high stress / alert */
+  --mood: var(--mood-calm); /* JS sets this dynamically to one of the four above */
+
+  /* ---- Typography ---- */
+  --font-serif:   'Newsreader', Georgia, serif;  /* emotional/human copy: hero lines, tips, buddy speech */
+  --font-display: 'Space Grotesk', sans-serif;   /* UI headings, buttons, nav, body */
+  --font-mono:    'JetBrains Mono', monospace;   /* labels, data values, timestamps, badges */
+
+  /* ---- Type scale ---- */
+  --text-hero:  clamp(2.75rem, 6vw, 5rem);
+  --text-h1:    clamp(2rem, 4vw, 3rem);
+  --text-h2:    1.5rem;
+  --text-body:  1rem;
+  --text-small: 0.85rem;
+  --text-micro: 0.7rem; /* mono labels only — pair with uppercase + letter-spacing: 0.14em */
+
+  /* ---- Spacing scale (strict 4px base) ---- */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 24px; --space-6: 32px; --space-7: 48px; --space-8: 64px; --space-9: 96px;
+
+  /* ---- Radius ---- */
+  --radius-sm: 8px; --radius-md: 14px; --radius-lg: 20px;
+
+  /* ---- Motion ---- */
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.3, 1);
+  --dur-fast: 150ms; --dur-base: 220ms; --dur-slow: 400ms;
+}
+
+/* Respect the user's OS-level motion preference everywhere, globally.
+   Note: this stops CSS animations/transitions, but NOT JS rAF loops
+   (three-scene.js, mascot.js) — those need their own matchMedia check,
+   see REDESIGN_PLAN.md Phase 9. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  /* Exception: the breathing guide's expanding/contracting circle IS the
+     feature (it paces an inhale/hold/exhale cycle) — freezing it like
+     every other ambient animation would make the exercise unusable. */
+  .breathing-circle {
+    animation-duration: 19s !important;
+  }
+}
+
+/* Same override, opt-in via the header's "reduce motion" toggle (see
+   dashboard.html / app.js) — independent of the OS-level setting above. */
+html.reduced-motion *, html.reduced-motion *::before, html.reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html.reduced-motion .breathing-circle {
+  animation-duration: 19s !important;
+}
+
+/* Visible keyboard focus everywhere — there was none before. :focus-visible
+   (not :focus) so it only shows for keyboard/switch navigation, not every
+   mouse click. */
+:focus-visible {
+  outline: 2px solid var(--mood);
+  outline-offset: 2px;
+  border-radius: 2px;
+}

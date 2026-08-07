@@ -1,0 +1,3 @@
+Icons: [Phosphor Icons](https://phosphoricons.com) — regular weight, MIT licensed. Each SVG uses `fill="currentColor"`, so it inherits whatever text color is set on its container — style with CSS `color`, not by editing the SVG.
+
+`lungs` and `stomach` aren't in Phosphor's set (it's a general UI icon library, not medical). The five organ mascots (brain/heart/lungs/eye/stomach) are hand-drawn illustrations, not icon-set icons — see REDESIGN_PLAN.md §3.1 / Phase 6. `brain.svg`, `heart.svg`, and `eye.svg` here are for small UI contexts only (e.g. feature-card icons on the landing page), not the dashboard mascots.
