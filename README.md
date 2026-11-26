@@ -1,4 +1,4 @@
-﻿![You vs You](frontend/assets/you_vs_you.jpg)
+![You vs You](frontend/assets/you_vs_you.jpg)
 
 
 # Neo-Pulse ðŸ§ âš¡
@@ -54,9 +54,10 @@ pip install -r requirements.txt
 ```
 
 ### 3. Build the Frontend
-If you have Node.js installed, run the build script to compile the HTML partials:
+Run the build script to compile the HTML partials (works with Python or Node.js):
 ```bash
-node tools/build.js
+python tools/build.py
+# or: node tools/build.js
 ```
 
 ### 4. Start the Server
@@ -73,18 +74,24 @@ Open your browser and navigate to:
 
 ## ðŸŒ Deployment (Render)
 
-This project is configured for seamless deployment on **Render.com**.
+This project includes a [render.yaml](render.yaml) Blueprint and `.python-version` (`3.12`) for one-click deployment on **Render.com**.
 
-1. Create a new **Web Service** on Render and connect this GitHub repository.
+### Option A: Blueprint (Recommended)
+1. In Render, select **New + → Blueprint** and connect this GitHub repository.
+2. Render will read `render.yaml` automatically (`python tools/build.py && pip install -r requirements.txt`, Uvicorn start command, and `/health` health check).
+
+### Option B: Manual Web Service
+1. Create a new **Web Service** on Render (Runtime: **Python 3**) and connect this GitHub repository.
 2. Set the **Build Command** to:
    ```bash
-   node tools/build.js && pip install -r requirements.txt
+   python tools/build.py && pip install -r requirements.txt
    ```
 3. Set the **Start Command** to:
    ```bash
-   uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+   uvicorn backend.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
    ```
-4. Deploy! Your app will automatically serve the frontend and the AI backend from the same URL.
+4. Set **Health Check Path** to `/health` (and optionally set `NEURO_PULSE_CORS_ORIGINS` to your production URL).
+5. Deploy! Your app will automatically serve the frontend and the AI backend from the same URL.
 
 ---
 
@@ -93,7 +100,7 @@ This project is configured for seamless deployment on **Render.com**.
 ```
 NEO-PULSE/
 â”œâ”€â”€ backend/
-â”‚   â”œâ”€â”€ model/               # Pickled SVM models and scalers
+â”‚   â”œâ”€â”€ models/              # Pickled SVM models and scalers
 â”‚   â”œâ”€â”€ main.py              # FastAPI server, endpoints, and ML inference
 â”œâ”€â”€ frontend/
 â”‚   â”œâ”€â”€ css/                 # Stylesheets (index.css, landing.css)
@@ -102,7 +109,7 @@ NEO-PULSE/
 â”‚   â”œâ”€â”€ dashboard.html       # Main interactive app
 â”‚   â”œâ”€â”€ science.html         # Technical breakdown of the models
 â”œâ”€â”€ tools/
-â”‚   â””â”€â”€ build.js             # Node script to compile HTML partials
+â”‚   â””â”€â”€ build.py / build.js  # Build scripts to compile HTML partials
 â”œâ”€â”€ requirements.txt         # Python dependencies
 â””â”€â”€ README.md                # Project documentation
 ```

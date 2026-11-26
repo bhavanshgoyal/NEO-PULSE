@@ -3,7 +3,7 @@ import json
 import random
 import os
 import warnings
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -26,17 +26,17 @@ CORS_ORIGINS = ["*"] if _cors_env == "*" else [o.strip() for o in _cors_env.spli
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
-    allow_credentials=True,
+    allow_credentials=CORS_ORIGINS != ["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Load the models. MODEL_DIR defaults to the repo root (one level up from
-# backend/), but can be overridden explicitly via NEURO_PULSE_MODEL_DIR so
-# this doesn't silently depend on the process's working directory.
+# Load the models. MODEL_DIR defaults to backend/models/, but can be
+# overridden explicitly via NEURO_PULSE_MODEL_DIR so this doesn't silently
+# depend on the process's working directory.
 MODEL_DIR = os.environ.get(
     "NEURO_PULSE_MODEL_DIR",
-    os.path.abspath(os.path.join(os.path.dirname(__file__), "..")),
+    os.path.abspath(os.path.join(os.path.dirname(__file__), "models")),
 )
 model_load_error = None
 try:
@@ -138,7 +138,7 @@ async def get_prediction(data: ProfileData):
     return predict_stress(data)
 
 
-@app.get("/health")
+@app.api_route("/health", methods=["GET", "HEAD"])
 async def health_check():
     return {
         "status": "ok",
@@ -151,55 +151,61 @@ async def health_check():
 # SSE endpoint for simulating live wearable data. This is entirely synthetic —
 # it is NOT real wearable telemetry — every payload is marked "simulated": true
 # so the frontend can (and should) label it honestly rather than implying it's live.
-async def event_generator():
+async def event_generator(request: Request):
     base = ProfileData()
-    while True:
-        # Randomize a bit
-        data = ProfileData(
-            anxiety_level=max(0, min(21, base.anxiety_level + random.uniform(-2, 2))),
-            self_esteem=max(0, min(30, base.self_esteem + random.uniform(-2, 2))),
-            depression=max(0, min(27, base.depression + random.uniform(-2, 2))),
-            headache=max(0, min(5, base.headache + random.uniform(-0.5, 0.5))),
-            blood_pressure=max(1, min(3, base.blood_pressure + random.uniform(-0.5, 0.5))),
-            sleep_quality=max(0, min(5, base.sleep_quality + random.uniform(-0.5, 0.5))),
-            safety=base.safety,
-            basic_needs=base.basic_needs,
-            academic_performance=max(0, min(5, base.academic_performance + random.uniform(-0.5, 0.5))),
-            teacher_student_relationship=base.teacher_student_relationship,
-            future_career_concerns=base.future_career_concerns,
-            social_support=base.social_support,
-            extracurricular_activities=base.extracurricular_activities,
-            bullying=base.bullying,
-            academic_pressure_ratio=max(0, min(5, base.academic_pressure_ratio + random.uniform(-0.5, 0.5)))
-        )
+    try:
+        while True:
+            if await request.is_disconnected():
+                break
 
-        preds = predict_stress(data)
+            # Randomize a bit
+            data = ProfileData(
+                anxiety_level=max(0, min(21, base.anxiety_level + random.uniform(-2, 2))),
+                self_esteem=max(0, min(30, base.self_esteem + random.uniform(-2, 2))),
+                depression=max(0, min(27, base.depression + random.uniform(-2, 2))),
+                headache=max(0, min(5, base.headache + random.uniform(-0.5, 0.5))),
+                blood_pressure=max(1, min(3, base.blood_pressure + random.uniform(-0.5, 0.5))),
+                sleep_quality=max(0, min(5, base.sleep_quality + random.uniform(-0.5, 0.5))),
+                safety=base.safety,
+                basic_needs=base.basic_needs,
+                academic_performance=max(0, min(5, base.academic_performance + random.uniform(-0.5, 0.5))),
+                teacher_student_relationship=base.teacher_student_relationship,
+                future_career_concerns=base.future_career_concerns,
+                social_support=base.social_support,
+                extracurricular_activities=base.extracurricular_activities,
+                bullying=base.bullying,
+                academic_pressure_ratio=max(0, min(5, base.academic_pressure_ratio + random.uniform(-0.5, 0.5)))
+            )
 
-        payload = {
-            "vitals": data.model_dump(),
-            "predictions": preds,
-            "simulated": True,
-        }
+            preds = predict_stress(data)
 
-        yield {
-            "event": "message",
-            "data": json.dumps(payload)
-        }
-        await asyncio.sleep(2)
+            payload = {
+                "vitals": data.model_dump(),
+                "predictions": preds,
+                "simulated": True,
+            }
+
+            yield {
+                "event": "message",
+                "data": json.dumps(payload)
+            }
+            await asyncio.sleep(2)
+    except asyncio.CancelledError:
+        raise
 
 
 @app.get("/stream")
-async def stream_data():
-    return EventSourceResponse(event_generator())
+async def stream_data(request: Request):
+    return EventSourceResponse(event_generator(request))
 
 
-# Serve the built frontend (frontend/ -> dist/ via `npm run build`, see tools/build.js).
+# Serve the built frontend (frontend/ -> dist/ via `python tools/build.py` or `npm run build`).
 # Falls back to serving frontend/ directly if dist/ hasn't been built yet, so a fresh
 # checkout still runs — but nav includes won't be resolved until you run the build.
-_repo_root = os.path.join(os.path.dirname(__file__), "..")
+_repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 _dist_dir = os.path.join(_repo_root, "dist")
 _static_dir = _dist_dir if os.path.isdir(_dist_dir) else os.path.join(_repo_root, "frontend")
 if _static_dir is not _dist_dir:
     print("[WARN] dist/ not found — serving frontend/ directly. "
-          "Run `npm run build` (or `node tools/build.js`) to resolve <!-- @include --> partials.")
+          "Run `python tools/build.py` (or `npm run build`) to resolve <!-- @include --> partials.")
 app.mount("/", StaticFiles(directory=_static_dir, html=True), name="frontend")
