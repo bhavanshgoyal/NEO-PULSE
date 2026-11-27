@@ -1,119 +1,104 @@
-![You vs You](frontend/assets/you_vs_you.jpg)
+![Neo-Pulse Banner](frontend/assets/you_vs_you.jpg)
 
+# Neo-Pulse
 
-# Neo-Pulse ðŸ§ âš¡
+**Live Demo:** https://<your-neo-pulse-url>.onrender.com *(Hosted on Render Free Tier — allow ~40s to wake on first visit)*
 
-Neo-Pulse is an advanced, AI-powered mental health and psychological profiling dashboard. It features a sleek, Awwwards-inspired "bento grid" interface, a 3D neural network visualization, and a real-time interactive "Buddy" mascot that reacts to your inputs. 
-
-Under the hood, it uses a Support Vector Machine (SVM) pipeline trained on 15 psychological and academic metrics to predict stress levels, sleep deprivation, and screen time impact.
-
-![Neo-Pulse Dashboard Concept](frontend/assets/logo.png) *(Note: add your logo image here)*
+Neo-Pulse is a full-stack stress analytics and psychological profiling web application powered by a **FastAPI** inference backend and a multi-page vanilla JavaScript frontend. It runs a serialized **StandardScaler -> PCA -> SVM** pipeline (`scikit-learn`) trained on 15 psychological and academic metrics to predict stress levels, sleep deprivation, and screen-time impact, paired with live Server-Sent Events (SSE) streaming, dynamic charts, and a **Three.js** WebGL visualization.
 
 ---
 
-## âœ¨ Key Features
+## Key Features
 
-- **Predictive AI Modeling:** Uses a trained `scikit-learn` SVM model and PCA dimensionality reduction to analyze 15 distinct psychological inputs (e.g., Anxiety, Self Esteem, Academic Pressure, Social Support).
-- **Interactive Mascot (Pulse):** A fully animated, responsive SVG companion that reacts to your stress levels and "nudges" UI elements.
-- **3D Neural Background:** A responsive `Three.js` background that dynamically changes its pulse speed and color based on your anxiety and stress metrics.
-- **Live Stream Mode:** A Server-Sent Events (SSE) endpoint that simulates live, wearable biometric data streaming directly into the dashboard.
-- **Premium UI/UX:** Built with a modern, glassmorphic "bento box" CSS grid, micro-animations via `anime.js`, and strict responsive design.
-
----
-
-## ðŸ› ï¸ Technology Stack
-
-**Frontend:**
-- HTML5 / Vanilla CSS (CSS Grid, Flexbox, Custom Variables)
-- Vanilla JavaScript (ES6 Modules)
-- [Three.js](https://threejs.org/) (WebGL Neural Network Background)
-- [Anime.js](https://animejs.com/) (Complex staggered animations and SVG morphing)
-
-**Backend:**
-- [Python 3.10+](https://www.python.org/)
-- [FastAPI](https://fastapi.tiangolo.com/) (High-performance async API and static file serving)
-- [Scikit-learn](https://scikit-learn.org/) & [Pandas](https://pandas.pydata.org/) (Machine Learning inference)
-- [Uvicorn](https://www.uvicorn.org/) (ASGI Server)
+- **ML Inference Pipeline:** Loads serialized `StandardScaler`, `PCA`, and `SVM` models (`backend/models/`) at startup to score 15 psychological inputs (anxiety, self-esteem, academic pressure, social support, etc.) without per-request disk I/O overhead.
+- **Live Stream Mode (SSE):** Streams simulated biometric telemetry into the dashboard via Server-Sent Events alongside interactive charting (`charts.js`).
+- **3D WebGL Scene & Reactive Companion:** Renders a `Three.js` neural background (`three-scene.js`) and animated SVG companion (`mascot.js`) that adjust dynamically to stress and anxiety scores.
+- **Custom Static Build & Visual QA:** Compiles shared HTML partials (`frontend/partials/nav.html`) via `tools/build.py` / `tools/build.js` and includes headless layout, viewport-height, and console-error checks under `tools/visual-check/`.
 
 ---
 
-## ðŸš€ Running Locally
+## Tech Stack
 
-To run the project on your own machine, follow these steps:
+- **Frontend:** HTML5, Modular CSS (`tokens.css`, Grid, Flexbox), Vanilla JavaScript (ES6 Modules), Three.js, Anime.js
+- **Backend & ML:** Python 3.12, FastAPI, Uvicorn, Scikit-learn (StandardScaler, PCA, SVM), Pandas
+- **Tooling & Deployment:** Node.js / Python HTML partial builder, headless visual-check scripts, Render Blueprint (`render.yaml`)
+
+---
+
+## Running Locally
 
 ### 1. Clone the repository
 ```bash
-git clone https://github.com/your-username/-NEO-PULSE.git
-cd -NEO-PULSE
+git clone [https://github.com/bhavanshgoyal/neo-pulse.git](https://github.com/bhavanshgoyal/neo-pulse.git)
+cd neo-pulse
 ```
 
-### 2. Install Python Dependencies
-Make sure you have Python installed, then run:
+### 2. Install Python dependencies
 ```bash
+python -m venv .venv
+.venv\Scripts\activate          # Windows; use `source .venv/bin/activate` on macOS/Linux
 pip install -r requirements.txt
 ```
 
-### 3. Build the Frontend
-Run the build script to compile the HTML partials (works with Python or Node.js):
+### 3. Build frontend HTML partials
+Run either the Python or Node.js build script:
 ```bash
 python tools/build.py
 # or: node tools/build.js
 ```
 
-### 4. Start the Server
-Run the FastAPI backend using Uvicorn:
+### 4. Start the FastAPI server
 ```bash
 uvicorn backend.main:app --reload
 ```
 
-### 5. View the App
-Open your browser and navigate to:
-ðŸ‘‰ **[http://127.0.0.1:8000/dashboard.html](http://127.0.0.1:8000/dashboard.html)**
+Open **`http://127.0.0.1:8000/dashboard.html`** in your browser (or visit `/docs` for the FastAPI Swagger explorer).
 
 ---
 
-## ðŸŒ Deployment (Render)
+## Deployment (Render)
 
-This project includes a [render.yaml](render.yaml) Blueprint and `.python-version` (`3.12`) for one-click deployment on **Render.com**.
+This repository includes `render.yaml` and `.python-version` for Render deployment.
 
-### Option A: Blueprint (Recommended)
-1. In Render, select **New + → Blueprint** and connect this GitHub repository.
-2. Render will read `render.yaml` automatically (`python tools/build.py && pip install -r requirements.txt`, Uvicorn start command, and `/health` health check).
+### Option A: Render Blueprint (Recommended)
+1. In Render, click **New + -> Blueprint** and connect `bhavanshgoyal/neo-pulse`.
+2. Render automatically reads `render.yaml` (`python tools/build.py && pip install -r requirements.txt`, Uvicorn start command, and `/health` check).
 
 ### Option B: Manual Web Service
-1. Create a new **Web Service** on Render (Runtime: **Python 3**) and connect this GitHub repository.
-2. Set the **Build Command** to:
+1. Create a **Web Service** (Runtime: **Python 3**) connected to this repository.
+2. **Build Command:**
    ```bash
    python tools/build.py && pip install -r requirements.txt
    ```
-3. Set the **Start Command** to:
+3. **Start Command:**
    ```bash
    uvicorn backend.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
    ```
-4. Set **Health Check Path** to `/health` (and optionally set `NEURO_PULSE_CORS_ORIGINS` to your production URL).
-5. Deploy! Your app will automatically serve the frontend and the AI backend from the same URL.
+4. **Health Check Path:** `/health` *(optional: set `NEURO_PULSE_CORS_ORIGINS` to your production URL)*.
 
 ---
 
-## ðŸ“‚ Project Structure
+## Project Structure
 
+```text
+neo-pulse/
+|-- archive/                 # Source stress datasets (CSV)
+|-- backend/
+|   |-- models/              # Serialized StandardScaler, PCA, and SVM (.pkl)
+|   `-- main.py              # FastAPI server, SSE stream, and ML inference
+|-- frontend/
+|   |-- assets/              # Banner, logo.webp, and custom SVG icons
+|   |-- css/                 # Design tokens and page stylesheets
+|   |-- js/                  # Modular JS (app, api, charts, mascot, three-scene)
+|   |-- partials/            # Shared navigation partial
+|   |-- index.html           # Landing page
+|   |-- dashboard.html       # Interactive profiling dashboard
+|   |-- science.html         # Model methodology breakdown
+|   `-- presenter.html       # Presentation view
+|-- tools/
+|   |-- build.py / build.js  # HTML partial build scripts
+|   `-- visual-check/        # Automated layout, height, error, and screenshot checks
+|-- render.yaml              # Render Blueprint configuration
+|-- requirements.txt         # Python dependencies
+`-- README.md
 ```
-NEO-PULSE/
-â”œâ”€â”€ backend/
-â”‚   â”œâ”€â”€ models/              # Pickled SVM models and scalers
-â”‚   â”œâ”€â”€ main.py              # FastAPI server, endpoints, and ML inference
-â”œâ”€â”€ frontend/
-â”‚   â”œâ”€â”€ css/                 # Stylesheets (index.css, landing.css)
-â”‚   â”œâ”€â”€ js/                  # Modular JavaScript (app.js, mascot.js, three-scene.js)
-â”‚   â”œâ”€â”€ index.html           # Landing page
-â”‚   â”œâ”€â”€ dashboard.html       # Main interactive app
-â”‚   â”œâ”€â”€ science.html         # Technical breakdown of the models
-â”œâ”€â”€ tools/
-â”‚   â””â”€â”€ build.py / build.js  # Build scripts to compile HTML partials
-â”œâ”€â”€ requirements.txt         # Python dependencies
-â””â”€â”€ README.md                # Project documentation
-```
-
----
-*Built with â¤ï¸ for the future of mental health technology.*
-
